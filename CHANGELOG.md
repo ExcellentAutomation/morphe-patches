@@ -1,3 +1,9 @@
+## [1.115.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.1...v1.115.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Detect Banking apps by Plaid Link SDK ([c1fba41](https://github.com/ExcellentAutomation/morphe-patches/commit/c1fba4146239847a70d933409a7bdeaa022248be))
+
 ## [1.114.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.0...v1.114.1) (2026-12-20)
 
 ### Bug Fixes
