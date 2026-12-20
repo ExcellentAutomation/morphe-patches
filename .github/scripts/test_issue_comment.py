@@ -19,9 +19,9 @@ REQUESTS = [
     "Update the latest support version bro",
     "Hello, Can you update it for the new 1.4 version?",
     "Hello,  the app just got an update and the patch no longer works with the new version.",
-    "Remove rating prompts patch not works, when app open popups stills visible, please check @hxreborn",
+    "Remove rating prompts patch not works, when app open popups stills visible, please check @ExcellentAutomation",
     "And one more issue I can't access this app without internet, please add a patches to solve this issue.. thanks",
-    "@hxreborn Please add one more patch 'remove app startup delay' thanks again for all previous patches",
+    "@ExcellentAutomation Please add one more patch 'remove app startup delay' thanks again for all previous patches",
     "Hey\nCan you patch this app\n\nhttps://athan-prayer-times-quran-more.en.uptodown.com/android",
     "You close it as completed but terabox has no clone patch please bring terabox clone patch",
     "Didn't work",
@@ -71,8 +71,8 @@ for text in NOT_REQUESTS:
     print(f"{'ok  ' if ok else 'FAIL'} silent on: {text[:70]!r}")
 
 PINGS = [
-    "@hxreborn say something please, are you working on this or not..",
-    "@hxreborn patches please..",
+    "@ExcellentAutomation say something please, are you working on this or not..",
+    "@ExcellentAutomation patches please..",
     "Why the dev didn't see this yet I also want this patch",
     "any update?",
     "Any updates on this?",
@@ -82,9 +82,9 @@ PINGS = [
     "?",
     "When will this be added?",
     "Is anyone working on this?",
-    "@hxreborn say something",
-    "@hxreborn",
-    "@hxreborn 🙏",
+    "@ExcellentAutomation say something",
+    "@ExcellentAutomation",
+    "@ExcellentAutomation 🙏",
     "hello?",
     "Waiting for this patiently..",
     "Most needed feature. Desperately waiting",
@@ -92,14 +92,14 @@ PINGS = [
     "any possibility of an update on this?",
     "Has this been added yet I think it would be helpful",
     "ANY UPDATE???",
-    "Hey @hxreborn \r\nCould you at least provide a reply? ",
+    "Hey @ExcellentAutomation \r\nCould you at least provide a reply? ",
     "can you please give us a response",
     "at least reply",
     "why are you ignoring us",
-    "Hey @hxreborn",
-    "@hxreborn bro please",
-    "hi @hxreborn ??",
-    "@hxreborn @hxreborn @hxreborn",
+    "Hey @ExcellentAutomation",
+    "@ExcellentAutomation bro please",
+    "hi @ExcellentAutomation ??",
+    "@ExcellentAutomation @ExcellentAutomation @ExcellentAutomation",
     "still no reply",
     "No response yet from the dev",
     "please reply",
@@ -136,18 +136,18 @@ PINGS = [
     "bump bump",
     "up up",
     "patch plsss",
-    "@hxreborn pleaseee",
+    "@ExcellentAutomation pleaseee",
     "hellooo?",
     "Anyone?",
     "Hello Sir,,",
     "hi bro",
-    "@hxreborn what are your thoughts with this app suggestion?",
+    "@ExcellentAutomation what are your thoughts with this app suggestion?",
     "Any thoughts?",
     "please add this.",
     "Pls add support for this app",
-    "Hey @hxreborn thats my one more request please work on it, thank you",
-    "@hxreborn Please do that as soon as possible. I will wait for your patch. thanks",
-    "@hxreborn when is this getting released? A new release hasn't been built yet with your commit.",
+    "Hey @ExcellentAutomation thats my one more request please work on it, thank you",
+    "@ExcellentAutomation Please do that as soon as possible. I will wait for your patch. thanks",
+    "@ExcellentAutomation when is this getting released? A new release hasn't been built yet with your commit.",
 ]
 
 NOT_PINGS = [
@@ -155,8 +155,8 @@ NOT_PINGS = [
     "Ok, got it. I will wait for the fix!",
     "Thanks anyway for looking into it. 😊\nIs there a chance that future updates will change that?",
     "Hello, Can you update it for the new 1.4 version?",
-    "@hxreborn Please add one more patch 'remove app startup delay' thanks again for all previous patches",
-    "Thank you @hxreborn please add one more patch to remove startup ad (pan masala banner)",
+    "@ExcellentAutomation Please add one more patch 'remove app startup delay' thanks again for all previous patches",
+    "Thank you @ExcellentAutomation please add one more patch to remove startup ad (pan masala banner)",
     "This app is not working properly, it needs a new patch.",
     "It could be rather good, also a custom accent color.",
     "did it work for you after the 1.19.0 update?",
@@ -167,7 +167,7 @@ NOT_PINGS = [
     "```\nI/Download eta 12s\n```",
     "Sure, waiting for dev.12 release",
     "Don't forget morphe is a team of many devs",
-    "@hxreborn here is the logcat you asked for",
+    "@ExcellentAutomation here is the logcat you asked for",
     "+1",
     "@someone-else",
     "👍",
@@ -175,7 +175,7 @@ NOT_PINGS = [
     "Please take your time; there's no rush. We'll be waiting patiently for you.",
     "Any update? Just wanted to let you know, not to put any pressure on you.",
     "? `Morphe > Player > Force landscape in fullscreen`",
-    "@hxreborn `FATAL EXCEPTION: main java.lang.NoSuchMethodError`",
+    "@ExcellentAutomation `FATAL EXCEPTION: main java.lang.NoSuchMethodError`",
     "Full localization support has not been implemented yet",
     "> any update?\n\nthanks, works on 1.52.0",
     "<!-- any updates? -->",
@@ -188,9 +188,9 @@ NOT_PINGS = [
     "Can you please answer my question about root?",
     "Please reply with the output of adb logcat",
     "please answer whether root is needed",
-    "@hxreborn thanks, works now",
-    "Hey @hxreborn the patch fails on 2.1.0",
-    "@hxreborn `please`",
+    "@ExcellentAutomation thanks, works now",
+    "Hey @ExcellentAutomation the patch fails on 2.1.0",
+    "@ExcellentAutomation `please`",
     "The app is still waiting for the server after patching",
     "The update dialog has no response when I tap it",
     "I tried to update",
@@ -207,11 +207,11 @@ NOT_PINGS = [
     "The app is waiting for an update server that is down",
     "Can you add the soon tab?",
     "When I open the app it crashes",
-    "@hxreborn great work, thanks",
+    "@ExcellentAutomation great work, thanks",
     "It almost seems like they keep watch of these github issues and tries to fix asap lol but the banner is still there",
-    "@hxreborn what do i do?",
+    "@ExcellentAutomation what do i do?",
     "Thanks but I need latest Google Play version..",
-    "Hi! @hxreborn do you think this is possible",
+    "Hi! @ExcellentAutomation do you think this is possible",
     "Yeah I too want this",
     "Hello, the other request is now closed.",
     "please add this patch to the Morphe Manager list, the app crashes on 2.1",
@@ -242,7 +242,7 @@ record(ok)
 print(f"{'ok  ' if ok else 'FAIL'} a ping on an app request after 30 days gets the reply")
 
 NO_ETA = ("\nThere's no ETA for this request. This is a hobby project run by one developer, and pings don't change the order, "
-          "see [Good to know](https://github.com/hxreborn/morphe-patches/blob/main/.github/SUPPORT.md#good-to-know).")
+          "see [Good to know](https://github.com/ExcellentAutomation/morphe-patches/blob/main/.github/SUPPORT.md#good-to-know).")
 text = ping_reply({"labels": []})
 ok = text == PING_MARKER + NO_ETA + " Any progress will be posted here.\n"
 record(ok)
@@ -276,7 +276,7 @@ record(ok)
 print(f"{'ok  ' if ok else 'FAIL'} the closed-issue reply names the day the lock job locks it")
 
 text = closed_issue_reply(COMMENTED_AT, "[App Update]: Proton VPN 5.20.57.0", PATCHES)
-ok = text.splitlines()[1] == ("Bundle [v1.49.1](https://github.com/hxreborn/morphe-patches/releases/tag/v1.49.1) supports Proton VPN "
+ok = text.splitlines()[1] == ("Bundle [v1.49.1](https://github.com/ExcellentAutomation/morphe-patches/releases/tag/v1.49.1) supports Proton VPN "
                                "`5.20.39.0` and `5.20.57.0`. This issue is closed. For anything new, please open a new issue:")
 record(ok)
 print(f"{'ok  ' if ok else 'FAIL'} a title naming a supported app opens with its targeted versions")
@@ -324,7 +324,7 @@ RELEASE_QUESTIONS = [
     "is the release out yet",
     "any update?",
     "eta?",
-    "@hxreborn",
+    "@ExcellentAutomation",
     "When is the next release",
 ]
 NOT_RELEASE_QUESTIONS = [
@@ -398,12 +398,12 @@ def run_needs_info(state, author="reporter", commenter="reporter", commenter_typ
         (temp / "state.json").write_text(json.dumps({"calls": []}))
         (temp / "event.json").write_text(json.dumps(event))
         env = {"PATH": f"{temp / 'bin'}:{os.environ['PATH']}", "FAKE_STATE": str(temp / "state.json"),
-               "GITHUB_EVENT_PATH": str(temp / "event.json"), "ISSUE": "7", "REPO": "hxreborn/morphe-patches"}
+               "GITHUB_EVENT_PATH": str(temp / "event.json"), "ISSUE": "7", "REPO": "ExcellentAutomation/morphe-patches"}
         done = subprocess.run(["bash", "-eo", "pipefail", "-c", job_script("needs-info")], env=env, cwd=HERE.parent.parent, capture_output=True, text=True)
         return done.returncode, json.loads((temp / "state.json").read_text())["calls"]
 
 
-REMOVE = [["issue", "edit", "7", "--repo", "hxreborn/morphe-patches", "--remove-label", "needs info"]]
+REMOVE = [["issue", "edit", "7", "--repo", "ExcellentAutomation/morphe-patches", "--remove-label", "needs info"]]
 NEEDS_INFO_CASES = [
     ("the author's reply removes the label", dict(state="open"), REMOVE),
     ("a reply on a closed issue leaves it", dict(state="closed"), []),
@@ -516,7 +516,7 @@ def run_reply(body, state="closed", closing=(), bot_comments=(), labels=("app re
         (temp / "state.json").write_text(json.dumps({"calls": [], "posted": [], "closing": list(closing), "bot_comments": list(bot_comments), **SHAS, **extra}))
         (temp / "event.json").write_text(json.dumps(event))
         env = {"PATH": f"{temp / 'bin'}:{os.environ['PATH']}", "FAKE_STATE": str(temp / "state.json"), "GITHUB_EVENT_PATH": str(temp / "event.json"),
-               "RUNNER_TEMP": str(temp), "ISSUE": "7", "REPO": "hxreborn/morphe-patches", "STATE": state, "CLOSED_AT": closed_at}
+               "RUNNER_TEMP": str(temp), "ISSUE": "7", "REPO": "ExcellentAutomation/morphe-patches", "STATE": state, "CLOSED_AT": closed_at}
         done = subprocess.run(["bash", "-eo", "pipefail", "-c", job_script("reply")], env=env, cwd=HERE.parent.parent, capture_output=True, text=True)
         final = json.loads((temp / "state.json").read_text())
         sleeps = temp / "sleeps"
@@ -657,7 +657,7 @@ def run_request(body, labels=("app request",), commenter="asker", bot_comments=(
         (temp / "state.json").write_text(json.dumps({"calls": [], "posted": [], "labels": list(labels), "bot_comments": list(bot_comments)}))
         (temp / "event.json").write_text(json.dumps(event))
         env = {"PATH": f"{temp / 'bin'}:{os.environ['PATH']}", "FAKE_STATE": str(temp / "state.json"), "GITHUB_EVENT_PATH": str(temp / "event.json"),
-               "RUNNER_TEMP": str(temp), "NUMBER": "7", "REPO": "hxreborn/morphe-patches"}
+               "RUNNER_TEMP": str(temp), "NUMBER": "7", "REPO": "ExcellentAutomation/morphe-patches"}
         done = subprocess.run(["bash", "-eo", "pipefail", "-c", job_script("request")], env=env, cwd=HERE.parent.parent, capture_output=True, text=True)
         final = json.loads((temp / "state.json").read_text())
         return done.returncode, final["posted"], final["labels"]
