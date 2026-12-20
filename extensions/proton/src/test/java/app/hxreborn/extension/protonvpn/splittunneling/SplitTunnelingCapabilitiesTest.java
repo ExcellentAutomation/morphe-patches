@@ -170,6 +170,20 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installStreamingApp(String packageName, boolean cast) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        if (cast) {
+            info.applicationInfo.metaData = new android.os.Bundle();
+            info.applicationInfo.metaData.putString(
+                    "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME",
+                    "com.example.CastOptionsProvider");
+        }
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -332,6 +346,19 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH), detected.get("com.example.healthapp"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsAStreamingAppByCast() {
+        installStreamingApp("com.example.streamingapp", true);
+        installStreamingApp(PLAIN_APP, false);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.streamingapp"));
         assertNull(detected.get(PLAIN_APP));
     }
 }

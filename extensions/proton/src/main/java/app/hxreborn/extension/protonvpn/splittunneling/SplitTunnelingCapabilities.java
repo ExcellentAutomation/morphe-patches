@@ -82,6 +82,10 @@ final class SplitTunnelingCapabilities {
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
 
+    private static final String CAST_OPTIONS_PROVIDER_METADATA =
+            "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
+
+
     private SplitTunnelingCapabilities() {
 
     }
@@ -102,7 +106,7 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthApps(detected, packageManager, selectableApps);
+        markHealthAndVideoApps(detected, packageManager, selectableApps);
         markShoppingApps(detected, selectableApps);
         return detected;
     }
@@ -179,23 +183,25 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    private static void markHealthApps(Map<String, Set<SplitTunnelingCategory>> detected,
+    private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             PackageManager packageManager, List<ApplicationInfo> selectableApps) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
                         PackageManager.GET_PERMISSIONS);
-                if (packageInfo.requestedPermissions == null) {
-                    continue;
-                }
-                for (String permission : packageInfo.requestedPermissions) {
-                    if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
-                        mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
-                        break;
+                if (packageInfo.requestedPermissions != null) {
+                    for (String permission : packageInfo.requestedPermissions) {
+                        if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
+                            mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
+                            break;
+                        }
                     }
                 }
+                if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
+                }
             } catch (PackageManager.NameNotFoundException ex) {
-                Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health permissions", ex);
+                Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
         }
     }
