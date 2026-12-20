@@ -1,3 +1,10 @@
+## [1.109.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.108.0...v1.109.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Add banking split tunneling category by issuer SDK ([19226d1](https://github.com/ExcellentAutomation/morphe-patches/commit/19226d1e5777c9587a72afd7f0e71fe598a07d26))
+* **Proton VPN:** Group split tunneling rules under manifest categories ([91f43d1](https://github.com/ExcellentAutomation/morphe-patches/commit/91f43d108e8c3f968ded25e229d2750b6c520331))
+
 ## 1.0.0 (2026-12-20)
 
 ### Bug Fixes
