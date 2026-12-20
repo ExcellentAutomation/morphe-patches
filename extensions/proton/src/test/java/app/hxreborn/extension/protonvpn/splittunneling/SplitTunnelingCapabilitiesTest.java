@@ -150,6 +150,17 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installCheckoutAppInCategory(String packageName, int category) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.category = category;
+        info.applicationInfo.metaData = new android.os.Bundle();
+        info.applicationInfo.metaData.putBoolean("com.google.android.gms.wallet.api.enabled", true);
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -287,5 +298,19 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
         assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void excludesKnownNonRetailAppsFromShopping() {
+        installCheckoutAppInCategory("com.example.socialshop",
+                android.content.pm.ApplicationInfo.CATEGORY_SOCIAL);
+        installWithBooleanMetaData(SHOP_APP, "com.google.android.gms.wallet.api.enabled", true);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertNull(detected.get("com.example.socialshop"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
     }
 }
