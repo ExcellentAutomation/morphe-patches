@@ -357,8 +357,9 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsAStreamingAppByCastOrPictureInPicture() {
-        installStreamingApp("com.example.streamingapp", true, false);
+    public void detectsAStreamingAppByCastAndPictureInPicture() {
+        installStreamingApp("com.example.streamingapp", true, true);
+        installStreamingApp("com.example.castapp", true, false);
         installStreamingApp("com.example.pipapp", false, true);
         installStreamingApp(PLAIN_APP, false, false);
 
@@ -367,7 +368,8 @@ public final class SplitTunnelingCapabilitiesTest {
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.streamingapp"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.pipapp"));
+        assertNull(detected.get("com.example.castapp"));
+        assertNull(detected.get("com.example.pipapp"));
         assertNull(detected.get(PLAIN_APP));
     }
 }
