@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
-ASSETS_URL = "https://raw.githubusercontent.com/hxreborn/morphe-patches/assets/"
+ASSETS_URL = "https://raw.githubusercontent.com/ExcellentAutomation/morphe-patches/assets/"
 ASSETS_REF = "origin/assets"
 IMAGE_ATTRIBUTE = re.compile(r"""\b(src|srcset)\s*=\s*(["'])(.*?)\2""", re.IGNORECASE | re.DOTALL)
 MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\(<?([^)\s>]+)")
