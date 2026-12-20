@@ -31,6 +31,7 @@ import java.util.Set;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -84,6 +85,8 @@ final class SplitTunnelingCapabilities {
 
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
+
+    private static final int FLAG_SUPPORTS_PICTURE_IN_PICTURE = 0x400000;
 
 
     private SplitTunnelingCapabilities() {
@@ -188,7 +191,7 @@ final class SplitTunnelingCapabilities {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
-                        PackageManager.GET_PERMISSIONS);
+                        PackageManager.GET_PERMISSIONS | PackageManager.GET_ACTIVITIES);
                 if (packageInfo.requestedPermissions != null) {
                     for (String permission : packageInfo.requestedPermissions) {
                         if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
@@ -197,13 +200,26 @@ final class SplitTunnelingCapabilities {
                         }
                     }
                 }
-                if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)) {
+                if ((info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA))
+                        || supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
         }
+    }
+
+    private static boolean supportsPictureInPicture(PackageInfo packageInfo) {
+        if (packageInfo.activities == null) {
+            return false;
+        }
+        for (ActivityInfo activity : packageInfo.activities) {
+            if ((activity.flags & FLAG_SUPPORTS_PICTURE_IN_PICTURE) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
@@ -223,7 +239,8 @@ final class SplitTunnelingCapabilities {
                 || categories.contains(SplitTunnelingCategory.MAPS)
                 || categories.contains(SplitTunnelingCategory.PAYMENTS)
                 || categories.contains(SplitTunnelingCategory.BANKING)
-                || categories.contains(SplitTunnelingCategory.HEALTH))) {
+                || categories.contains(SplitTunnelingCategory.HEALTH)
+                || categories.contains(SplitTunnelingCategory.VIDEO))) {
             return true;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

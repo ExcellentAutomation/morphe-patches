@@ -170,7 +170,7 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
-    private void installStreamingApp(String packageName, boolean cast) {
+    private void installStreamingApp(String packageName, boolean cast, boolean pictureInPicture) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
         info.applicationInfo = new android.content.pm.ApplicationInfo();
@@ -181,6 +181,13 @@ public final class SplitTunnelingCapabilitiesTest {
                     "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME",
                     "com.example.CastOptionsProvider");
         }
+        final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+        activity.packageName = packageName;
+        activity.name = packageName + ".PlayerActivity";
+        if (pictureInPicture) {
+            activity.flags = 0x400000;
+        }
+        info.activities = new android.content.pm.ActivityInfo[] {activity};
         this.packages.installPackage(info);
     }
 
@@ -350,15 +357,17 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsAStreamingAppByCast() {
-        installStreamingApp("com.example.streamingapp", true);
-        installStreamingApp(PLAIN_APP, false);
+    public void detectsAStreamingAppByCastOrPictureInPicture() {
+        installStreamingApp("com.example.streamingapp", true, false);
+        installStreamingApp("com.example.pipapp", false, true);
+        installStreamingApp(PLAIN_APP, false, false);
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.streamingapp"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.pipapp"));
         assertNull(detected.get(PLAIN_APP));
     }
 }
