@@ -1,3 +1,9 @@
+## [1.113.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.112.0...v1.113.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Detect Video apps by PiP or Cast ([424e2b0](https://github.com/ExcellentAutomation/morphe-patches/commit/424e2b01178674ff117d328435f1e900fdccdd8e))
+
 ## [1.112.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.111.0...v1.112.0) (2026-12-20)
 
 ### New Features
