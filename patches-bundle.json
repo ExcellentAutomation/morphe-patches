@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T05:09:12",
-  "description": "## [1.109.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.108.0...v1.109.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Add banking split tunneling category by issuer SDK ([19226d1](https://github.com/ExcellentAutomation/morphe-patches/commit/19226d1e5777c9587a72afd7f0e71fe598a07d26))\n* **Proton VPN:** Group split tunneling rules under manifest categories ([91f43d1](https://github.com/ExcellentAutomation/morphe-patches/commit/91f43d108e8c3f968ded25e229d2750b6c520331))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.109.0/patches-1.109.0.mpp",
+  "created_at": "2026-12-20T18:17:17",
+  "description": "## [1.110.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.109.0...v1.110.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Add shopping category and mFoundry banking detection ([ad8accd](https://github.com/ExcellentAutomation/morphe-patches/commit/ad8accdd4d212ec40c17fa0ec341c6bf3b70cf9a))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.110.0/patches-1.110.0.mpp",
   "signature_download_url": "",
-  "version": "1.109.0"
+  "version": "1.110.0"
 }
