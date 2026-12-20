@@ -1,3 +1,10 @@
+## [1.114.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.0...v1.114.1) (2026-12-20)
+
+### Bug Fixes
+
+* **Proton VPN:** Revert AND OR trial and refine Shopping ([3fe6349](https://github.com/ExcellentAutomation/morphe-patches/commit/3fe634923809b57dc9d4573520e7a2d3072516bb))
+* **Proton VPN:** Use flashlight permission name ([a407bbe](https://github.com/ExcellentAutomation/morphe-patches/commit/a407bbe64811e1aa93f1187560c48b2d7511a4aa))
+
 ## [1.114.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.113.0...v1.114.0) (2026-12-20)
 
 ### Bug Fixes
