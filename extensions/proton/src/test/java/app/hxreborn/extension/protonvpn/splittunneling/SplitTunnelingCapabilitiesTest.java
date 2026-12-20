@@ -357,6 +357,22 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
+    public void detectsWordCategoriesWithTheirGuardPermissions() {
+        installWithPermissions("com.example.m1finance", "android.permission.USE_BIOMETRIC");
+        installWithPermissions("com.example.healthclub", "android.permission.BLUETOOTH_CONNECT");
+        installWithPermissions("com.example.flightsapp", "android.permission.ACCESS_FINE_LOCATION");
+        installWithPermissions("com.example.bankwords", "android.permission.INTERNET");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.m1finance"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH), detected.get("com.example.healthclub"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.TRAVEL), detected.get("com.example.flightsapp"));
+        assertNull(detected.get("com.example.bankwords"));
+    }
+
+    @Test
     public void detectsAStreamingAppByCastAndPictureInPicture() {
         installStreamingApp("com.example.streamingapp", true, true);
         installStreamingApp("com.example.castapp", true, false);
