@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T18:17:17",
-  "description": "## [1.110.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.109.0...v1.110.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Add shopping category and mFoundry banking detection ([ad8accd](https://github.com/ExcellentAutomation/morphe-patches/commit/ad8accdd4d212ec40c17fa0ec341c6bf3b70cf9a))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.110.0/patches-1.110.0.mpp",
+  "created_at": "2026-12-20T18:49:43",
+  "description": "## [1.110.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.0...v1.110.1) (2026-12-20)\n\n### Bug Fixes\n\n* **Proton VPN:** Exclude known non-retail apps from Shopping ([ab1b7de](https://github.com/ExcellentAutomation/morphe-patches/commit/ab1b7de34fb187d5a6a8072b660bb5716e94c694))\n* **Proton VPN:** Guard category check and sort split tunneling rules ([549f04f](https://github.com/ExcellentAutomation/morphe-patches/commit/549f04fb82e51a1886fa650b87cb65ff4f5de420))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.110.1/patches-1.110.1.mpp",
   "signature_download_url": "",
-  "version": "1.110.0"
+  "version": "1.110.1"
 }
