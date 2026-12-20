@@ -1,3 +1,10 @@
+## [1.110.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.0...v1.110.1) (2026-12-20)
+
+### Bug Fixes
+
+* **Proton VPN:** Exclude known non-retail apps from Shopping ([ab1b7de](https://github.com/ExcellentAutomation/morphe-patches/commit/ab1b7de34fb187d5a6a8072b660bb5716e94c694))
+* **Proton VPN:** Guard category check and sort split tunneling rules ([549f04f](https://github.com/ExcellentAutomation/morphe-patches/commit/549f04fb82e51a1886fa650b87cb65ff4f5de420))
+
 ## [1.110.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.109.0...v1.110.0) (2026-12-20)
 
 ### New Features
