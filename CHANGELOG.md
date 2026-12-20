@@ -1,3 +1,9 @@
+## [1.111.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.1...v1.111.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Add Health split tunneling category ([645d71e](https://github.com/ExcellentAutomation/morphe-patches/commit/645d71e0430d82ad956df8aa82e8455abedbbc22))
+
 ## [1.110.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.0...v1.110.1) (2026-12-20)
 
 ### Bug Fixes
