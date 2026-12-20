@@ -744,6 +744,7 @@ body:
       description: Newest first.
       options:
         # generated:versions
+        - "1.110.0"
         - "1.109.0"
         - "1.108.0"
         - "1.0.0"

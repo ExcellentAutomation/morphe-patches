@@ -1,3 +1,9 @@
+## [1.110.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.109.0...v1.110.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Add shopping category and mFoundry banking detection ([ad8accd](https://github.com/ExcellentAutomation/morphe-patches/commit/ad8accdd4d212ec40c17fa0ec341c6bf3b70cf9a))
+
 ## [1.109.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.108.0...v1.109.0) (2026-12-20)
 
 ### New Features
