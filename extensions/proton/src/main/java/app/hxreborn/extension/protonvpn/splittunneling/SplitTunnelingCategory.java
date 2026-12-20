@@ -44,9 +44,9 @@ enum SplitTunnelingCategory {
 
     final String label;
 
-    private final int applicationCategory;
-
     final SplitTunnelingCategory parent;
+
+    private final int applicationCategory;
 
     SplitTunnelingCategory(String id, String label, int applicationCategory) {
         this(id, label, applicationCategory, null);
