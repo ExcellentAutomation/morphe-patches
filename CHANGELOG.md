@@ -1,3 +1,9 @@
+## [1.112.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.111.0...v1.112.0) (2026-12-20)
+
+### New Features
+
+* **Proton VPN:** Detect streaming apps in Video category ([7f50e91](https://github.com/ExcellentAutomation/morphe-patches/commit/7f50e91a4043fada991e31727ede440f8ab68ca9))
+
 ## [1.111.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.1...v1.111.0) (2026-12-20)
 
 ### New Features
