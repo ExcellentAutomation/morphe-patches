@@ -20,7 +20,6 @@
  */
 package app.hxreborn.extension.protonvpn.splittunneling;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -64,8 +63,7 @@ final class SplitTunnelingRuleMatcher {
     }
 
     private static String normalize(String text) {
-        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
+        return text.toLowerCase(Locale.ROOT);
     }
 
     private static boolean startsAWord(String name, String keyword) {

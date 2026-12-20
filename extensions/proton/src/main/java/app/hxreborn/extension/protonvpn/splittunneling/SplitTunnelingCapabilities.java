@@ -26,7 +26,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,7 +39,6 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
-import android.os.Build;
 import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -89,18 +87,6 @@ final class SplitTunnelingCapabilities {
 
     private static final int FLAG_SUPPORTS_PICTURE_IN_PICTURE = 0x400000;
 
-    private static final String[] BANKING_WORDS = {"bank", "banking", "finance", "financial", "credit union",
-            "savings", "checking", "investing", "brokerage", "trading", "trade"};
-
-    private static final String[] SHOPPING_WORDS = {"shop", "shopping", "store", "market", "marketplace", "mall",
-            "boutique", "outlet", "retail", "cart", "checkout", "orders", "deals", "grocery", "groceries",
-            "pharmacy", "mart"};
-
-    private static final String[] HEALTH_WORDS = {"health", "fitness", "workout", "sleep", "meditation", "pharmacy",
-            "doctor", "clinic", "heart", "steps"};
-
-    private static final String[] TRAVEL_WORDS = {"flights", "flight", "hotels", "hotel", "travel", "trips", "trip",
-            "booking", "rental", "rent a car", "airline", "vacation", "kayak", "hertz"};
 
 
     private SplitTunnelingCapabilities() {
@@ -218,26 +204,6 @@ final class SplitTunnelingCapabilities {
                         && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
-                final Set<String> permissions = new HashSet<>();
-                if (packageInfo.requestedPermissions != null) {
-                    permissions.addAll(Arrays.asList(packageInfo.requestedPermissions));
-                }
-                final String text = searchableText(packageManager, info);
-                final boolean biometric = permissions.contains(Manifest.permission.USE_BIOMETRIC)
-                        || permissions.contains(Manifest.permission.USE_FINGERPRINT);
-                if (biometric && containsWord(text, BANKING_WORDS)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
-                }
-                if ((biometric || permissions.contains(Manifest.permission.BLUETOOTH_CONNECT)
-                        || permissions.contains(Manifest.permission.BLUETOOTH))
-                        && containsWord(text, HEALTH_WORDS)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
-                }
-                if ((permissions.contains(Manifest.permission.ACCESS_FINE_LOCATION)
-                        || permissions.contains(Manifest.permission.ACCESS_COARSE_LOCATION))
-                        && containsWord(text, TRAVEL_WORDS)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.TRAVEL);
-                }
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
@@ -261,70 +227,25 @@ final class SplitTunnelingCapabilities {
         for (ApplicationInfo info : selectableApps) {
             final boolean checkout = info.metaData != null
                     && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA);
-            final boolean retailWord = containsWord(searchableText(packageManager, info), SHOPPING_WORDS);
-            if (((checkout && retailWord) || retailWord)
-                    && !isKnownNonRetail(detected.get(info.packageName), info)) {
-                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+            if (!checkout) {
+                continue;
+            }
+            try {
+                final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
+                        PackageManager.GET_PERMISSIONS);
+                final Set<String> permissions = new HashSet<>();
+                if (packageInfo.requestedPermissions != null) {
+                    permissions.addAll(Arrays.asList(packageInfo.requestedPermissions));
+                }
+                if (permissions.contains(Manifest.permission.CAMERA)
+                        && permissions.contains(Manifest.permission.FLASHLIGHT)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+                }
+            } catch (PackageManager.NameNotFoundException ex) {
+                Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for shopping", ex);
             }
         }
     }
-
-    private static String searchableText(PackageManager packageManager, ApplicationInfo info) {
-        final StringBuilder text = new StringBuilder(info.packageName);
-        try {
-            final CharSequence label = info.loadLabel(packageManager);
-            if (label != null) {
-                text.append(' ').append(label);
-            }
-            final CharSequence description = info.loadDescription(packageManager);
-            if (description != null) {
-                text.append(' ').append(description);
-            }
-        } catch (RuntimeException ex) {
-            Log.w(VpnSettings.LOG_TAG, "App label could not be read for " + info.packageName, ex);
-        }
-        return text.toString().toLowerCase(Locale.ROOT);
-    }
-
-    private static boolean containsWord(String text, String[] words) {
-        for (String word : words) {
-            if (text.contains(word)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isKnownNonRetail(Set<SplitTunnelingCategory> categories, ApplicationInfo info) {
-        if (categories != null && (categories.contains(SplitTunnelingCategory.BROWSER)
-                || categories.contains(SplitTunnelingCategory.EMAIL)
-                || categories.contains(SplitTunnelingCategory.MESSAGING)
-                || categories.contains(SplitTunnelingCategory.MAPS)
-                || categories.contains(SplitTunnelingCategory.PAYMENTS)
-                || categories.contains(SplitTunnelingCategory.BANKING)
-                || categories.contains(SplitTunnelingCategory.HEALTH)
-                || categories.contains(SplitTunnelingCategory.VIDEO)
-                || categories.contains(SplitTunnelingCategory.TRAVEL))) {
-            return true;
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return false;
-        }
-        switch (info.category) {
-            case ApplicationInfo.CATEGORY_GAME:
-            case ApplicationInfo.CATEGORY_AUDIO:
-            case ApplicationInfo.CATEGORY_VIDEO:
-            case ApplicationInfo.CATEGORY_IMAGE:
-            case ApplicationInfo.CATEGORY_SOCIAL:
-            case ApplicationInfo.CATEGORY_NEWS:
-            case ApplicationInfo.CATEGORY_MAPS:
-            case ApplicationInfo.CATEGORY_PRODUCTIVITY:
-                return true;
-            default:
-                return false;
-        }
-    }
-
 
     private static void mark(Map<String, Set<SplitTunnelingCategory>> detected, String packageName,
             SplitTunnelingCategory category) {
