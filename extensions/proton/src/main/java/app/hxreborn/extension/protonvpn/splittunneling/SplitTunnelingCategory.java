@@ -39,7 +39,8 @@ enum SplitTunnelingCategory {
     PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
     BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
     SHOPPING("shopping", "Shopping", ApplicationInfo.CATEGORY_UNDEFINED),
-    HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED);
+    HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
+    TRAVEL("travel", "Travel", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
 
