@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T19:30:53",
-  "description": "## [1.111.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.110.1...v1.111.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Add Health split tunneling category ([645d71e](https://github.com/ExcellentAutomation/morphe-patches/commit/645d71e0430d82ad956df8aa82e8455abedbbc22))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.111.0/patches-1.111.0.mpp",
+  "created_at": "2026-12-20T19:35:33",
+  "description": "## [1.112.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.111.0...v1.112.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Detect streaming apps in Video category ([7f50e91](https://github.com/ExcellentAutomation/morphe-patches/commit/7f50e91a4043fada991e31727ede440f8ab68ca9))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.112.0/patches-1.112.0.mpp",
   "signature_download_url": "",
-  "version": "1.111.0"
+  "version": "1.112.0"
 }
