@@ -74,6 +74,10 @@ final class SplitTunnelingCapabilities {
 
     private static final String SAMSUNG_PAY_ISSUER_METADATA = "spay_sdk_api_level";
 
+    private static final String MFOUNDRY_PACKAGE_PREFIX = "com.mfoundry.mb.";
+
+    private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
+
     private SplitTunnelingCapabilities() {
 
     }
@@ -94,6 +98,7 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
+        markShoppingApps(detected, selectableApps);
         return detected;
     }
 
@@ -162,9 +167,18 @@ final class SplitTunnelingCapabilities {
         }
 
         for (ApplicationInfo info : selectableApps) {
-            if (issuers.contains(info.packageName)
+            if (issuers.contains(info.packageName) || info.packageName.startsWith(MFOUNDRY_PACKAGE_PREFIX)
                     || (info.metaData != null && info.metaData.containsKey(SAMSUNG_PAY_ISSUER_METADATA))) {
                 mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
+            }
+        }
+    }
+
+    private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
+            List<ApplicationInfo> selectableApps) {
+        for (ApplicationInfo info : selectableApps) {
+            if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
             }
         }
     }

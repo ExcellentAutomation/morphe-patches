@@ -29,38 +29,27 @@ enum SplitTunnelingCategory {
     VIDEO("video", "Video", ApplicationInfo.CATEGORY_VIDEO),
     IMAGE("image", "Photos and images", ApplicationInfo.CATEGORY_IMAGE),
     SOCIAL("social", "Social", ApplicationInfo.CATEGORY_SOCIAL),
-    MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED, SOCIAL),
+    MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED),
     NEWS("news", "News", ApplicationInfo.CATEGORY_NEWS),
     MAPS("maps", "Maps and navigation", ApplicationInfo.CATEGORY_MAPS),
     PRODUCTIVITY("productivity", "Productivity", ApplicationInfo.CATEGORY_PRODUCTIVITY),
-    EMAIL("email", "Email", ApplicationInfo.CATEGORY_UNDEFINED, PRODUCTIVITY),
-    ACCESSIBILITY("accessibility", "Accessibility", ApplicationInfo.CATEGORY_ACCESSIBILITY),
+    EMAIL("email", "Email", ApplicationInfo.CATEGORY_UNDEFINED),
     UNCATEGORIZED("uncategorized", "No category", ApplicationInfo.CATEGORY_UNDEFINED),
-    BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED),
-    PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED),
-    BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED);
+    BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED),
+    PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
+    BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
+    SHOPPING("shopping", "Shopping", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
 
     final String label;
 
-    final SplitTunnelingCategory parent;
-
     private final int applicationCategory;
 
     SplitTunnelingCategory(String id, String label, int applicationCategory) {
-        this(id, label, applicationCategory, null);
-    }
-
-    SplitTunnelingCategory(String id, String label, int applicationCategory, SplitTunnelingCategory parent) {
         this.id = id;
         this.label = label;
         this.applicationCategory = applicationCategory;
-        this.parent = parent;
-    }
-
-    boolean isSubcategory() {
-        return this.parent != null;
     }
 
     boolean contains(SplitTunnelingApp app) {
