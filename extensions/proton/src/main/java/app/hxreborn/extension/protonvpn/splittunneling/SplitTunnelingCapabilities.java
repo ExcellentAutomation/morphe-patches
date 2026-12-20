@@ -238,7 +238,7 @@ final class SplitTunnelingCapabilities {
                     permissions.addAll(Arrays.asList(packageInfo.requestedPermissions));
                 }
                 if (permissions.contains(Manifest.permission.CAMERA)
-                        && permissions.contains(Manifest.permission.FLASHLIGHT)) {
+                        && permissions.contains("android.permission.FLASHLIGHT")) {
                     mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
                 }
             } catch (PackageManager.NameNotFoundException ex) {
