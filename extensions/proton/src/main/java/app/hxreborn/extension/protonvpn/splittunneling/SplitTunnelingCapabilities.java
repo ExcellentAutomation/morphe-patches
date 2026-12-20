@@ -85,6 +85,8 @@ final class SplitTunnelingCapabilities {
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
 
+    private static final String PLAID_LINK_PREFIX = "com.plaid.link.";
+
     private static final int FLAG_SUPPORTS_PICTURE_IN_PICTURE = 0x400000;
 
 
@@ -204,10 +206,31 @@ final class SplitTunnelingCapabilities {
                         && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
+                if (hasPlaidLink(info, packageInfo)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
+                }
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
         }
+    }
+
+    private static boolean hasPlaidLink(ApplicationInfo info, PackageInfo packageInfo) {
+        if (info.metaData != null) {
+            for (String key : info.metaData.keySet()) {
+                if (key.startsWith(PLAID_LINK_PREFIX)) {
+                    return true;
+                }
+            }
+        }
+        if (packageInfo.activities != null) {
+            for (ActivityInfo activity : packageInfo.activities) {
+                if (activity.name != null && activity.name.startsWith(PLAID_LINK_PREFIX)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean supportsPictureInPicture(PackageInfo packageInfo) {

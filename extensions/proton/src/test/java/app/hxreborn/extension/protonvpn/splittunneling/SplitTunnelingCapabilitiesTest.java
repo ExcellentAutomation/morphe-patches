@@ -191,6 +191,24 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installPlaidApp(String packageName, boolean activity, boolean metaData) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        if (metaData) {
+            info.applicationInfo.metaData = new android.os.Bundle();
+            info.applicationInfo.metaData.putString("com.plaid.link.public_key", "test");
+        }
+        if (activity) {
+            final android.content.pm.ActivityInfo plaidActivity = new android.content.pm.ActivityInfo();
+            plaidActivity.packageName = packageName;
+            plaidActivity.name = "com.plaid.link.LinkActivity";
+            info.activities = new android.content.pm.ActivityInfo[] {plaidActivity};
+        }
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -344,6 +362,21 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH), detected.get("com.example.healthapp"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsABankingAppByItsPlaidLinkSdk() {
+        installPlaidApp("com.example.plaidactivity", true, false);
+        installPlaidApp("com.example.plaidmetadata", false, true);
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidactivity"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidmetadata"));
         assertNull(detected.get(PLAIN_APP));
     }
 
