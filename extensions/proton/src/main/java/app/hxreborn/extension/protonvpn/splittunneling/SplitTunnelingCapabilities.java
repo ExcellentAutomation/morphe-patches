@@ -177,9 +177,34 @@ final class SplitTunnelingCapabilities {
     private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
             List<ApplicationInfo> selectableApps) {
         for (ApplicationInfo info : selectableApps) {
-            if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+            if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
+                    && !isKnownNonRetail(detected.get(info.packageName), info)) {
                 mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
             }
+        }
+    }
+
+    private static boolean isKnownNonRetail(Set<SplitTunnelingCategory> categories, ApplicationInfo info) {
+        if (categories != null && (categories.contains(SplitTunnelingCategory.BROWSER)
+                || categories.contains(SplitTunnelingCategory.EMAIL)
+                || categories.contains(SplitTunnelingCategory.MESSAGING)
+                || categories.contains(SplitTunnelingCategory.MAPS)
+                || categories.contains(SplitTunnelingCategory.PAYMENTS)
+                || categories.contains(SplitTunnelingCategory.BANKING))) {
+            return true;
+        }
+        switch (info.category) {
+            case ApplicationInfo.CATEGORY_GAME:
+            case ApplicationInfo.CATEGORY_AUDIO:
+            case ApplicationInfo.CATEGORY_VIDEO:
+            case ApplicationInfo.CATEGORY_IMAGE:
+            case ApplicationInfo.CATEGORY_SOCIAL:
+            case ApplicationInfo.CATEGORY_NEWS:
+            case ApplicationInfo.CATEGORY_MAPS:
+            case ApplicationInfo.CATEGORY_PRODUCTIVITY:
+                return true;
+            default:
+                return false;
         }
     }
 
