@@ -68,6 +68,8 @@ final class SplitTunnelingRuleEditor {
 
     private static final int SECTION_SPACING_DP = 16;
 
+    private static final int SUBCATEGORY_INDENT_DP = 24;
+
     private static final int SCROLL_FADE_DP = 24;
 
     private static final int BODY_TEXT_SP = 14;
@@ -170,9 +172,14 @@ final class SplitTunnelingRuleEditor {
         final Set<SplitTunnelingCategory> savedCategories = SplitTunnelingRuleSettings.categories();
         for (SplitTunnelingCategory category : SplitTunnelingCategory.values()) {
             final SplitTunnelingCategoryRow row = new SplitTunnelingCategoryRow(this.activity, category,
-                    savedCategories.contains(category), this.accentColor, this::refreshPreview);
+                    savedCategories.contains(category), this.accentColor,
+                    () -> onCategoryToggled(category));
             this.categoryRows.put(category, row);
-            content.addView(row, matchWidth());
+            final LinearLayout.LayoutParams rowParams = matchWidth();
+            if (category.isSubcategory()) {
+                rowParams.leftMargin = dp(SUBCATEGORY_INDENT_DP);
+            }
+            content.addView(row, rowParams);
         }
 
         final ScrollView scroll = new ScrollView(this.activity);
@@ -299,6 +306,18 @@ final class SplitTunnelingRuleEditor {
             icons.put(group.getKey(), categoryIcons);
         }
         return icons;
+    }
+
+    private void onCategoryToggled(SplitTunnelingCategory category) {
+        if (!category.isSubcategory()) {
+            final boolean checked = this.categoryRows.get(category).isChecked();
+            for (SplitTunnelingCategory subcategory : SplitTunnelingCategory.values()) {
+                if (subcategory.parent == category) {
+                    this.categoryRows.get(subcategory).setChecked(checked);
+                }
+            }
+        }
+        refreshPreview();
     }
 
     private void refreshPreview() {

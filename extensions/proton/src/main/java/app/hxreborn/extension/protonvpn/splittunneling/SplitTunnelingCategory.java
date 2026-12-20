@@ -28,15 +28,17 @@ enum SplitTunnelingCategory {
     AUDIO("audio", "Music and audio", ApplicationInfo.CATEGORY_AUDIO),
     VIDEO("video", "Video", ApplicationInfo.CATEGORY_VIDEO),
     IMAGE("image", "Photos and images", ApplicationInfo.CATEGORY_IMAGE),
-    SOCIAL("social", "Social", ApplicationInfo.CATEGORY_SOCIAL), NEWS("news", "News", ApplicationInfo.CATEGORY_NEWS),
+    SOCIAL("social", "Social", ApplicationInfo.CATEGORY_SOCIAL),
+    MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED, SOCIAL),
+    NEWS("news", "News", ApplicationInfo.CATEGORY_NEWS),
     MAPS("maps", "Maps and navigation", ApplicationInfo.CATEGORY_MAPS),
     PRODUCTIVITY("productivity", "Productivity", ApplicationInfo.CATEGORY_PRODUCTIVITY),
-    BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED),
-    PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
-    BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
-    EMAIL("email", "Email", ApplicationInfo.CATEGORY_UNDEFINED),
-    MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED),
-    UNCATEGORIZED("uncategorized", "No category", ApplicationInfo.CATEGORY_UNDEFINED);
+    EMAIL("email", "Email", ApplicationInfo.CATEGORY_UNDEFINED, PRODUCTIVITY),
+    ACCESSIBILITY("accessibility", "Accessibility", ApplicationInfo.CATEGORY_ACCESSIBILITY),
+    UNCATEGORIZED("uncategorized", "No category", ApplicationInfo.CATEGORY_UNDEFINED),
+    BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED),
+    PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED),
+    BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED, UNCATEGORIZED);
 
     final String id;
 
@@ -44,10 +46,21 @@ enum SplitTunnelingCategory {
 
     private final int applicationCategory;
 
+    final SplitTunnelingCategory parent;
+
     SplitTunnelingCategory(String id, String label, int applicationCategory) {
+        this(id, label, applicationCategory, null);
+    }
+
+    SplitTunnelingCategory(String id, String label, int applicationCategory, SplitTunnelingCategory parent) {
         this.id = id;
         this.label = label;
         this.applicationCategory = applicationCategory;
+        this.parent = parent;
+    }
+
+    boolean isSubcategory() {
+        return this.parent != null;
     }
 
     boolean contains(SplitTunnelingApp app) {
