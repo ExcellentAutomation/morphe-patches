@@ -150,14 +150,14 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
-    private void installCheckoutAppInCategory(String packageName, int category) {
+    private void installCheckoutAppWithPermissions(String packageName, String... permissions) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
         info.applicationInfo = new android.content.pm.ApplicationInfo();
         info.applicationInfo.packageName = packageName;
-        info.applicationInfo.category = category;
         info.applicationInfo.metaData = new android.os.Bundle();
         info.applicationInfo.metaData.putBoolean("com.google.android.gms.wallet.api.enabled", true);
+        info.requestedPermissions = permissions;
         this.packages.installPackage(info);
     }
 
@@ -318,8 +318,11 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsAShoppingAppByItsGooglePayCheckoutMetaData() {
-        installWithBooleanMetaData(SHOP_APP, "com.google.android.gms.wallet.api.enabled", true);
+    public void detectsAShoppingAppByCheckoutCameraAndFlashlight() {
+        installCheckoutAppWithPermissions(SHOP_APP, "android.permission.CAMERA",
+                "android.permission.FLASHLIGHT");
+        installCheckoutAppWithPermissions("com.example.cameraonly", "android.permission.CAMERA");
+        installCheckoutAppWithPermissions("com.example.flashlightonly", "android.permission.FLASHLIGHT");
         installWithBooleanMetaData(PLAIN_APP, "com.google.android.gms.wallet.api.enabled", false);
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
@@ -327,21 +330,9 @@ public final class SplitTunnelingCapabilitiesTest {
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
+        assertNull(detected.get("com.example.cameraonly"));
+        assertNull(detected.get("com.example.flashlightonly"));
         assertNull(detected.get(PLAIN_APP));
-    }
-
-    @Test
-    public void excludesKnownNonRetailAppsFromShopping() {
-        installCheckoutAppInCategory("com.example.socialshop",
-                android.content.pm.ApplicationInfo.CATEGORY_SOCIAL);
-        installWithBooleanMetaData(SHOP_APP, "com.google.android.gms.wallet.api.enabled", true);
-
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
-            .read(this.packageManager, this.packageManager
-                .getInstalledApplications(PackageManager.GET_META_DATA));
-
-        assertNull(detected.get("com.example.socialshop"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
     }
 
     @Test
