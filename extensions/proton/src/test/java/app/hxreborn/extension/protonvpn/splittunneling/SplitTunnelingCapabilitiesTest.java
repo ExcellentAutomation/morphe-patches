@@ -64,6 +64,8 @@ public final class SplitTunnelingCapabilitiesTest {
 
     private static final String BANK_APP = "com.example.bankapp";
 
+    private static final String SHOP_APP = "com.example.shopapp";
+
     private static final String PLAIN_APP = "com.example.plain";
 
     private static final String HOST_APDU_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE";
@@ -135,6 +137,16 @@ public final class SplitTunnelingCapabilitiesTest {
         info.applicationInfo.packageName = packageName;
         info.applicationInfo.metaData = new android.os.Bundle();
         info.applicationInfo.metaData.putString(key, "2.20");
+        this.packages.installPackage(info);
+    }
+
+    private void installWithBooleanMetaData(String packageName, String key, boolean value) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.metaData = new android.os.Bundle();
+        info.applicationInfo.metaData.putBoolean(key, value);
         this.packages.installPackage(info);
     }
 
@@ -249,5 +261,31 @@ public final class SplitTunnelingCapabilitiesTest {
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get(BANK_APP));
+    }
+
+    @Test
+    public void detectsABankingAppByItsMfoundryPackagePrefix() {
+        install("com.mfoundry.mb.android.mb_447_1");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING),
+                detected.get("com.mfoundry.mb.android.mb_447_1"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsAShoppingAppByItsGooglePayCheckoutMetaData() {
+        installWithBooleanMetaData(SHOP_APP, "com.google.android.gms.wallet.api.enabled", true);
+        installWithBooleanMetaData(PLAIN_APP, "com.google.android.gms.wallet.api.enabled", false);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
+        assertNull(detected.get(PLAIN_APP));
     }
 }

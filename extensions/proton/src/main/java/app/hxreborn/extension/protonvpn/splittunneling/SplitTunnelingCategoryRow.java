@@ -133,10 +133,6 @@ final class SplitTunnelingCategoryRow extends LinearLayout {
         return this.toggle.isChecked();
     }
 
-    void setChecked(boolean checked) {
-        this.toggle.setChecked(checked);
-    }
-
     void showApps(List<SplitTunnelingApp> categoryApps) {
         this.apps = categoryApps;
         if (categoryApps.isEmpty()) {
