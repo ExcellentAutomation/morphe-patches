@@ -168,7 +168,7 @@ final class SplitTunnelingRuleEditor {
                 + "Reconnect to apply a change", this.textWeakColor), matchWidth());
 
         final Set<SplitTunnelingCategory> savedCategories = SplitTunnelingRuleSettings.categories();
-        for (SplitTunnelingCategory category : SplitTunnelingCategory.values()) {
+        for (SplitTunnelingCategory category : sortedCategories()) {
             final SplitTunnelingCategoryRow row = new SplitTunnelingCategoryRow(this.activity, category,
                     savedCategories.contains(category), this.accentColor,
                     this::refreshPreview);
@@ -182,6 +182,19 @@ final class SplitTunnelingRuleEditor {
         scroll.setFadingEdgeLength(dp(SCROLL_FADE_DP));
         scroll.addView(content);
         return scroll;
+    }
+
+    private static List<SplitTunnelingCategory> sortedCategories() {
+        final List<SplitTunnelingCategory> categories = new ArrayList<>();
+        for (SplitTunnelingCategory category : SplitTunnelingCategory.values()) {
+            if (category != SplitTunnelingCategory.UNCATEGORIZED) {
+                categories.add(category);
+            }
+        }
+        Collections.sort(categories,
+                (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.label, right.label));
+        categories.add(SplitTunnelingCategory.UNCATEGORIZED);
+        return categories;
     }
 
     private LinearLayout keywordSection() {
