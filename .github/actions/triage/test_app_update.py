@@ -111,7 +111,7 @@ for name, (issue_body, issues, expected) in CASES.items():
     print(f"{'ok  ' if ok else 'FAIL'} {name}: expected {expected}, got {actual}")
 
 comment = decide(9, body("Proton VPN", "5.20.57.0"), [], PATCHES)["comment"]
-ok = comment.startswith("<!-- app-update-bot -->\nBundle [v1.49.1](https://github.com/hxreborn/morphe-patches/releases/tag/v1.49.1) "
+ok = comment.startswith("<!-- app-update-bot -->\nBundle [v1.49.1](https://github.com/ExcellentAutomation/morphe-patches/releases/tag/v1.49.1) "
                          "already supports Proton VPN `5.20.57.0`. This issue is now closed.")
 failures += not ok
 print(f"{'ok  ' if ok else 'FAIL'} already-targeted comment names the bundle version and the app")
