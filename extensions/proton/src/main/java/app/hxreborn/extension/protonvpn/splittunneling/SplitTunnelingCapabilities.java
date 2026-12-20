@@ -200,8 +200,8 @@ final class SplitTunnelingCapabilities {
                         }
                     }
                 }
-                if ((info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA))
-                        || supportsPictureInPicture(packageInfo)) {
+                if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)
+                        && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
             } catch (PackageManager.NameNotFoundException ex) {
