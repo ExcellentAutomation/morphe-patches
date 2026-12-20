@@ -62,6 +62,8 @@ public final class SplitTunnelingCapabilitiesTest {
 
     private static final String WALLET_APP = "com.example.wallet";
 
+    private static final String BANK_APP = "com.example.bankapp";
+
     private static final String PLAIN_APP = "com.example.plain";
 
     private static final String HOST_APDU_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE";
@@ -115,6 +117,27 @@ public final class SplitTunnelingCapabilitiesTest {
                 new IntentFilter(HOST_APDU_ACTION));
     }
 
+    private void installIssuerService(String packageName) throws PackageManager.NameNotFoundException {
+        install(packageName);
+        final ServiceInfo service = new ServiceInfo();
+        service.packageName = packageName;
+        service.name = packageName + ".Issuer";
+        service.applicationInfo = this.packageManager.getApplicationInfo(packageName, 0);
+        this.packages.addOrUpdateService(service);
+        this.packages.addIntentFilterForService(new ComponentName(packageName, service.name),
+                new IntentFilter("com.google.android.gms.tapandpay.issuer.GENERATE_PAYMENT_CREDENTIALS"));
+    }
+
+    private void installWithMetaData(String packageName, String key) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.metaData = new android.os.Bundle();
+        info.applicationInfo.metaData.putString(key, "2.20");
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -135,7 +158,7 @@ public final class SplitTunnelingCapabilitiesTest {
         installOpener(MAIL_APP, Intent.ACTION_SENDTO, "mailto");
         installOpener(PLAIN_APP, Intent.ACTION_SENDTO, "tel");
 
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager);
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.EMAIL), detected.get(MAIL_APP));
         assertNull(detected.get(PLAIN_APP));
@@ -147,7 +170,7 @@ public final class SplitTunnelingCapabilitiesTest {
         installOpener("com.example.dialer", Intent.ACTION_VIEW, "sms");
         installOpener(MAIL_APP, Intent.ACTION_SENDTO, "mailto");
 
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager);
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.MESSAGING), detected.get(MESSAGES_APP));
         assertEquals(EnumSet.of(SplitTunnelingCategory.MESSAGING), detected.get("com.example.dialer"));
@@ -158,7 +181,7 @@ public final class SplitTunnelingCapabilitiesTest {
     public void detectsAMapsAppByItsGeoHandler() {
         installOpener(MAPS_APP, Intent.ACTION_VIEW, "geo");
 
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager);
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.MAPS), detected.get(MAPS_APP));
     }
@@ -168,7 +191,7 @@ public final class SplitTunnelingCapabilitiesTest {
         installOpener(MAIL_APP, Intent.ACTION_SENDTO, "mailto");
         addOpener(MAIL_APP, Intent.ACTION_SENDTO, "smsto");
 
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager);
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.EMAIL, SplitTunnelingCategory.MESSAGING),
                 detected.get(MAIL_APP));
@@ -179,14 +202,14 @@ public final class SplitTunnelingCapabilitiesTest {
             throws PackageManager.NameNotFoundException {
         installCardService(WALLET_APP, null);
 
-        assertNull(SplitTunnelingCapabilities.read(this.packageManager).get(WALLET_APP));
+        assertNull(SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
     }
 
     @Test
     public void ignoresACardServiceWithoutADescription() throws PackageManager.NameNotFoundException {
         installCardService(WALLET_APP, BIND_NFC_SERVICE);
 
-        assertNull(SplitTunnelingCapabilities.read(this.packageManager).get(WALLET_APP));
+        assertNull(SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
     }
 
     @Test
@@ -204,4 +227,27 @@ public final class SplitTunnelingCapabilitiesTest {
         assertFalse(SplitTunnelingCapabilities.registersPaymentGroup(parser(EMPTY_DESCRIPTION)));
     }
 
+
+    @Test
+    public void detectsABankingAppByItsTapAndPayIssuerService() throws PackageManager.NameNotFoundException {
+        installIssuerService(BANK_APP);
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get(BANK_APP));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsABankingAppByItsSamsungPayIssuerMetaData() {
+        installWithMetaData(BANK_APP, "spay_sdk_api_level");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get(BANK_APP));
+    }
 }

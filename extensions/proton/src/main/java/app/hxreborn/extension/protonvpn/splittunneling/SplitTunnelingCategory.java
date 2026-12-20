@@ -32,7 +32,8 @@ enum SplitTunnelingCategory {
     MAPS("maps", "Maps and navigation", ApplicationInfo.CATEGORY_MAPS),
     PRODUCTIVITY("productivity", "Productivity", ApplicationInfo.CATEGORY_PRODUCTIVITY),
     BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED),
-    PAYMENTS("payments", "Payments", ApplicationInfo.CATEGORY_UNDEFINED),
+    PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
+    BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
     EMAIL("email", "Email", ApplicationInfo.CATEGORY_UNDEFINED),
     MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED),
     UNCATEGORIZED("uncategorized", "No category", ApplicationInfo.CATEGORY_UNDEFINED);

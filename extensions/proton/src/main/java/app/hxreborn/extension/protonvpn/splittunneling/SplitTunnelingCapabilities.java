@@ -26,10 +26,12 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Set;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -67,11 +69,17 @@ final class SplitTunnelingCapabilities {
 
     private static final String PAYMENT_AID_CATEGORY = "payment";
 
+    private static final String TAP_AND_PAY_ISSUER_ACTION = "com.google.android.gms.tapandpay.issuer"
+            + ".GENERATE_PAYMENT_CREDENTIALS";
+
+    private static final String SAMSUNG_PAY_ISSUER_METADATA = "spay_sdk_api_level";
+
     private SplitTunnelingCapabilities() {
 
     }
 
-    static Map<String, Set<SplitTunnelingCategory>> read(PackageManager packageManager) {
+    static Map<String, Set<SplitTunnelingCategory>> read(PackageManager packageManager,
+            List<ApplicationInfo> selectableApps) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
         markOpeners(detected, packageManager, SplitTunnelingCategory.EMAIL,
@@ -85,6 +93,7 @@ final class SplitTunnelingCapabilities {
         markOpeners(detected, packageManager, SplitTunnelingCategory.MAPS,
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
+        markBankingApps(detected, packageManager, selectableApps);
         return detected;
     }
 
@@ -143,6 +152,23 @@ final class SplitTunnelingCapabilities {
             parser.close();
         }
     }
+
+    private static void markBankingApps(Map<String, Set<SplitTunnelingCategory>> detected,
+            PackageManager packageManager, List<ApplicationInfo> selectableApps) {
+        final Set<String> issuers = new HashSet<>();
+        for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(TAP_AND_PAY_ISSUER_ACTION),
+                PackageManager.MATCH_ALL)) {
+            issuers.add(resolved.serviceInfo.packageName);
+        }
+
+        for (ApplicationInfo info : selectableApps) {
+            if (issuers.contains(info.packageName)
+                    || (info.metaData != null && info.metaData.containsKey(SAMSUNG_PAY_ISSUER_METADATA))) {
+                mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
+            }
+        }
+    }
+
 
     private static void mark(Map<String, Set<SplitTunnelingCategory>> detected, String packageName,
             SplitTunnelingCategory category) {

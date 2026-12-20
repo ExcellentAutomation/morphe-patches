@@ -123,13 +123,19 @@ public final class SplitTunnelingRules {
 
     static List<SplitTunnelingApp> installedApps(Context context) {
         final PackageManager packageManager = context.getPackageManager();
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities.read(packageManager);
-        final List<SplitTunnelingApp> apps = new ArrayList<>();
-        for (ApplicationInfo info : packageManager.getInstalledApplications(0)) {
+        final List<ApplicationInfo> selectable = new ArrayList<>();
+        for (ApplicationInfo info : packageManager
+            .getInstalledApplications(PackageManager.GET_META_DATA)) {
             if (isSelectable(context, packageManager, info.packageName)) {
-                apps.add(new SplitTunnelingApp(info.packageName, packageManager.getApplicationLabel(info).toString(),
-                        applicationCategory(info), detectedCategories(detected, info.packageName)));
+                selectable.add(info);
             }
+        }
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(packageManager, selectable);
+        final List<SplitTunnelingApp> apps = new ArrayList<>();
+        for (ApplicationInfo info : selectable) {
+            apps.add(new SplitTunnelingApp(info.packageName, packageManager.getApplicationLabel(info).toString(),
+                    applicationCategory(info), detectedCategories(detected, info.packageName)));
         }
         Collections.sort(apps, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.label, right.label));
         return apps;
