@@ -1,3 +1,14 @@
+## [1.114.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.113.0...v1.114.0) (2026-12-20)
+
+### Bug Fixes
+
+* **Proton VPN:** Keep keywords label only in AND OR trial ([921bbf1](https://github.com/ExcellentAutomation/morphe-patches/commit/921bbf18036e5db53783248076b333197c4ce615))
+* **Proton VPN:** Require PiP and Cast for Video detection ([9600aae](https://github.com/ExcellentAutomation/morphe-patches/commit/9600aae89558f00168333dc0ba6e43f0588dd906))
+
+### New Features
+
+* **Proton VPN:** Try AND OR split tunneling detection ([193523f](https://github.com/ExcellentAutomation/morphe-patches/commit/193523fe8d9aac29d58d8a0e599c4f7716f24161))
+
 ## [1.113.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.112.0...v1.113.0) (2026-12-20)
 
 ### New Features
