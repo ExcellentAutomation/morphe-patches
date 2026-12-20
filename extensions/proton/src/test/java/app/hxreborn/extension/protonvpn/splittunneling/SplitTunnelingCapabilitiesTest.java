@@ -161,6 +161,15 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installWithPermissions(String packageName, String... permissions) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.requestedPermissions = permissions;
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -312,5 +321,17 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertNull(detected.get("com.example.socialshop"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
+    }
+
+    @Test
+    public void detectsAHealthAppByItsHealthConnectPermission() {
+        installWithPermissions("com.example.healthapp", "android.permission.health.READ_STEPS");
+        installWithPermissions(PLAIN_APP, "android.permission.INTERNET");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH), detected.get("com.example.healthapp"));
+        assertNull(detected.get(PLAIN_APP));
     }
 }

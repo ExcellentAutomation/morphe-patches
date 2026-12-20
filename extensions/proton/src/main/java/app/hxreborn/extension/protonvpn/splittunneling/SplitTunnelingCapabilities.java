@@ -32,6 +32,7 @@ import java.util.Set;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -79,6 +80,8 @@ final class SplitTunnelingCapabilities {
 
     private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
 
+    private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
+
     private SplitTunnelingCapabilities() {
 
     }
@@ -99,6 +102,7 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
+        markHealthApps(detected, packageManager, selectableApps);
         markShoppingApps(detected, selectableApps);
         return detected;
     }
@@ -175,6 +179,27 @@ final class SplitTunnelingCapabilities {
         }
     }
 
+    private static void markHealthApps(Map<String, Set<SplitTunnelingCategory>> detected,
+            PackageManager packageManager, List<ApplicationInfo> selectableApps) {
+        for (ApplicationInfo info : selectableApps) {
+            try {
+                final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
+                        PackageManager.GET_PERMISSIONS);
+                if (packageInfo.requestedPermissions == null) {
+                    continue;
+                }
+                for (String permission : packageInfo.requestedPermissions) {
+                    if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
+                        mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
+                        break;
+                    }
+                }
+            } catch (PackageManager.NameNotFoundException ex) {
+                Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health permissions", ex);
+            }
+        }
+    }
+
     private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
             List<ApplicationInfo> selectableApps) {
         for (ApplicationInfo info : selectableApps) {
@@ -191,7 +216,8 @@ final class SplitTunnelingCapabilities {
                 || categories.contains(SplitTunnelingCategory.MESSAGING)
                 || categories.contains(SplitTunnelingCategory.MAPS)
                 || categories.contains(SplitTunnelingCategory.PAYMENTS)
-                || categories.contains(SplitTunnelingCategory.BANKING))) {
+                || categories.contains(SplitTunnelingCategory.BANKING)
+                || categories.contains(SplitTunnelingCategory.HEALTH))) {
             return true;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
