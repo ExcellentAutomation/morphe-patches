@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T20:26:35",
-  "description": "## [1.114.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.0...v1.114.1) (2026-12-20)\n\n### Bug Fixes\n\n* **Proton VPN:** Revert AND OR trial and refine Shopping ([3fe6349](https://github.com/ExcellentAutomation/morphe-patches/commit/3fe634923809b57dc9d4573520e7a2d3072516bb))\n* **Proton VPN:** Use flashlight permission name ([a407bbe](https://github.com/ExcellentAutomation/morphe-patches/commit/a407bbe64811e1aa93f1187560c48b2d7511a4aa))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.114.1/patches-1.114.1.mpp",
+  "created_at": "2026-12-20T21:04:34",
+  "description": "## [1.115.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.1...v1.115.0) (2026-12-20)\n\n### New Features\n\n* **Proton VPN:** Detect Banking apps by Plaid Link SDK ([c1fba41](https://github.com/ExcellentAutomation/morphe-patches/commit/c1fba4146239847a70d933409a7bdeaa022248be))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.115.0/patches-1.115.0.mpp",
   "signature_download_url": "",
-  "version": "1.114.1"
+  "version": "1.115.0"
 }
