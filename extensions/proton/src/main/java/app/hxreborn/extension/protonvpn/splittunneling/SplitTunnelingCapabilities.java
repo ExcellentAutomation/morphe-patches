@@ -37,6 +37,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -192,6 +193,9 @@ final class SplitTunnelingCapabilities {
                 || categories.contains(SplitTunnelingCategory.PAYMENTS)
                 || categories.contains(SplitTunnelingCategory.BANKING))) {
             return true;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return false;
         }
         switch (info.category) {
             case ApplicationInfo.CATEGORY_GAME:
