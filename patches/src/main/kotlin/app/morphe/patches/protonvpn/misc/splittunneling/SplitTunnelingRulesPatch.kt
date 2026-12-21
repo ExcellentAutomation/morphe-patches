@@ -46,6 +46,19 @@ private const val RULES_ROW_CLICK = "${SPLIT_TUNNELING_RULE_ROWS}->rulesRowOnCli
 private const val RULES_ROW_SUMMARY = "${SPLIT_TUNNELING_RULE_ROWS}->rulesRowSummary()Ljava/lang/String;"
 private const val APPS_SUMMARY = "${SPLIT_TUNNELING_RULE_ROWS}->appsSummary(Ljava/lang/String;)Ljava/lang/String;"
 private const val RULES_ROW_METHOD = "splitTunnelingRulesRow"
+
+// TEMPORARY trial: rule-controlled apps greyed and tagged in Proton's apps list.
+private const val RULE_DISPLAY = "Lapp/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleDisplay;"
+private const val APPS_VIEW_MODEL_CLASS =
+    "Lcom/protonvpn/android/ui/settings/SettingsSplitTunnelAppsViewModel;"
+private const val LABELED_ITEM_ROW_CLASS = "Lcom/protonvpn/android/ui/settings/LabeledItemRowKt;"
+private const val DISPLAY_SELECTED = "$RULE_DISPLAY->displaySelected(Ljava/util/Set;)Ljava/util/Set;"
+private const val SAVE_SELECTED = "$RULE_DISPLAY->saveSelected(Ljava/util/List;)Ljava/util/List;"
+private const val GUARD_REMOVE_ITEM = "$RULE_DISPLAY->guardRemoveItem(Ljava/lang/Object;)Ljava/lang/Object;"
+private const val TAGGED_ITEM = "$RULE_DISPLAY->taggedItem(Ljava/lang/Object;)Ljava/lang/Object;"
+private const val ROW_MODIFIER =
+    "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;"
+private const val ROW_MODIFIER_PARAMETER = 4
 private const val ICON_PARAMETER = 1
 private const val TITLE_PARAMETER = 2
 private const val SUMMARY_PARAMETER = 3
@@ -113,6 +126,77 @@ private fun captureSplitTunnelingResultHandler() {
     )
 }
 
+
+/**
+ * TEMPORARY trial, revert with SplitTunnelingRuleDisplay: rule-controlled apps
+ * appear in Proton's Selected list greyed and tagged, and cannot be removed
+ * there. Each hook is fail-soft so the rest of the patch still applies.
+ */
+private fun addRuleDisplayTrial() {
+    try {
+        val viewModel = mutableClassDefBy(APPS_VIEW_MODEL_CLASS)
+
+        val removeApp = viewModel.methods.single { it.name == "removeApp" }
+        removeApp.addInstructions(
+            0,
+            """
+                invoke-static { p1 }, $GUARD_REMOVE_ITEM
+                move-result-object p1
+            """,
+        )
+
+        val valueInSettings = viewModel.methods.single { it.name == "valueInSettings" }
+        val toHashSet = valueInSettings.implementation!!.instructions.withIndex()
+            .single { (_, instruction) -> instruction.getReference<MethodReference>()?.name == "toHashSet" }.index
+        if (valueInSettings.getInstruction(toHashSet + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("No result move after toHashSet in valueInSettings")
+        }
+        val stored = valueInSettings.getInstruction<OneRegisterInstruction>(toHashSet + 1).registerA
+        valueInSettings.addInstructions(
+            toHashSet + 2,
+            """
+                invoke-static { v$stored }, $DISPLAY_SELECTED
+                move-result-object v$stored
+            """,
+        )
+
+        val saveChanges = viewModel.methods.single { it.name == "saveChanges" }
+        val toList = saveChanges.implementation!!.instructions.withIndex()
+            .single { (_, instruction) -> instruction.getReference<MethodReference>()?.name == "toList" }.index
+        if (saveChanges.getInstruction(toList + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("No result move after toList in saveChanges")
+        }
+        val current = saveChanges.getInstruction<OneRegisterInstruction>(toList + 1).registerA
+        saveChanges.addInstructions(
+            toList + 2,
+            """
+                invoke-static { v$current }, $SAVE_SELECTED
+                move-result-object v$current
+            """,
+        )
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial in the apps view model: ${ex.message}")
+    }
+
+    try {
+        val row = mutableClassDefBy(LABELED_ITEM_ROW_CLASS).methods.single { it.name == "LabeledItemRow" }
+        if (row.parameterTypes.getOrNull(ROW_MODIFIER_PARAMETER) != "Landroidx/compose/ui/Modifier;") {
+            throw PatchException("LabeledItemRow modifier is not parameter $ROW_MODIFIER_PARAMETER")
+        }
+        row.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, $TAGGED_ITEM
+                move-result-object p0
+                invoke-static { p0, p$ROW_MODIFIER_PARAMETER }, $ROW_MODIFIER
+                move-result-object p$ROW_MODIFIER_PARAMETER
+            """,
+        )
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial in the labeled item row: ${ex.message}")
+    }
+}
+
 @Suppress("unused")
 val splitTunnelingRulesPatch: Patch = patch(
     name = "Split tunneling rules",
@@ -138,6 +222,8 @@ val splitTunnelingRulesPatch: Patch = patch(
         }
 
         captureSplitTunnelingResultHandler()
+
+        addRuleDisplayTrial()
 
         val appsSplitTunneling = appsSplitTunnelingFingerprint().match()
         val appListGetters = appsSplitTunneling.instructionMatches.map { it.methodReference.name }.toSet()
