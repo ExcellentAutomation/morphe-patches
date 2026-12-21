@@ -84,9 +84,9 @@ final class SplitTunnelingCapabilities {
 
     private static final String CHROMIUM_PAYMENT_METADATA = "org.chromium.default_payment_method_name";
 
-    private static final String PLAY_BILLING_PERMISSION = "com.android.vending.BILLING";
-
-    private static final String PLAY_BILLING_METADATA = "com.google.android.play.billingclient.version";
+    // Play Billing is deliberately not a shopping signal: every
+    // subscription app carries it, so it flooded both shopping lists.
+    private static final String PLAY_BILLING_COMPONENT_PREFIX = "com.android.billingclient.";
 
     // Any checkout, not only Google Pay: payment SDKs and the big retailers'
     // own checkout components. Shopping still needs a shopping keyword as well,
@@ -427,20 +427,12 @@ final class SplitTunnelingCapabilities {
     }
 
     // Strict shopping excludes every named payment SDK: only the Google Pay
-    // and Chromium payment flags, Play Billing, and own checkout, payment,
-    // or billing components count there.
+    // and Chromium payment flags and own checkout, payment, or billing
+    // components count there.
     private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo, boolean namedSdks) {
         if (info.metaData != null && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
-                || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)
-                || info.metaData.containsKey(PLAY_BILLING_METADATA))) {
+                || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA))) {
             return true;
-        }
-        if (packageInfo.requestedPermissions != null) {
-            for (String permission : packageInfo.requestedPermissions) {
-                if (PLAY_BILLING_PERMISSION.equals(permission)) {
-                    return true;
-                }
-            }
         }
         if (namedSdks && matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
             return true;
@@ -457,8 +449,9 @@ final class SplitTunnelingCapabilities {
     private static boolean hasCheckoutComponent(ComponentInfo[] components, boolean namedSdks) {
         if (components != null) {
             for (ComponentInfo component : components) {
-                if (component.name != null && (namedSdks
-                        || !matchesPrefix(component.name, CHECKOUT_SDK_PREFIXES))) {
+                if (component.name != null
+                        && !component.name.startsWith(PLAY_BILLING_COMPONENT_PREFIX)
+                        && (namedSdks || !matchesPrefix(component.name, CHECKOUT_SDK_PREFIXES))) {
                     final String name = component.name.toLowerCase(Locale.ROOT);
                     if (name.contains("checkout") || name.contains("payment") || name.contains("billing")) {
                         return true;

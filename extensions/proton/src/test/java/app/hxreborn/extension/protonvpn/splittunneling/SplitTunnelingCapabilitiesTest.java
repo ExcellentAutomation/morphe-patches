@@ -435,14 +435,16 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void shoppingByChromiumPaymentAndBillingSignals() {
+    public void shoppingByChromiumPaymentAndOwnBillingSignals() {
         // Each new checkout signal captures with a shopping keyword.
         installWithMetaData("com.example.shopchrome", "org.chromium.default_payment_method_name");
         installCheckoutSdkApp("com.example.storebilling", "com.example.billing.ProxyBillingActivity");
         installWithPermissions("com.example.shopplay", "com.android.vending.BILLING");
         installWithMetaData("com.example.shopmeta", "com.google.android.play.billingclient.version");
-        // The same signals without a shopping keyword do not count, so
-        // games and streaming with Play Billing stay out.
+        // Play Billing proxy component with a keyword does not count either.
+        installCheckoutSdkApp("com.example.shopproxy",
+                "com.android.billingclient.api.ProxyBillingActivity");
+        // The same signals without a shopping keyword do not count.
         installWithMetaData("com.example.plainchromium", "org.chromium.default_payment_method_name");
         installCheckoutSdkApp("com.example.plainbilling", "com.example.billing.ProxyBillingActivity");
         installWithPermissions("com.example.plainplay", "com.android.vending.BILLING");
@@ -460,10 +462,11 @@ public final class SplitTunnelingCapabilitiesTest {
                 detected.get("com.example.shopchrome"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
                 detected.get("com.example.storebilling"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
-                detected.get("com.example.shopplay"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
-                detected.get("com.example.shopmeta"));
+        // Play Billing permission and meta-data no longer count, even
+        // with a shopping keyword.
+        assertNull(detected.get("com.example.shopplay"));
+        assertNull(detected.get("com.example.shopmeta"));
+        assertNull(detected.get("com.example.shopproxy"));
         assertNull(detected.get("com.example.plainchromium"));
         assertNull(detected.get("com.example.plainbilling"));
         assertNull(detected.get("com.example.plainplay"));
