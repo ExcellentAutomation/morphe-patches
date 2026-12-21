@@ -312,15 +312,14 @@ final class SplitTunnelingCapabilities {
             return true;
         }
         return matchesAnyPrefix(info, packageInfo, AGGREGATOR_SDK_PREFIXES)
-                && hasBiometricOrCamera(packageInfo);
+                && hasBiometric(packageInfo);
     }
 
-    private static boolean hasBiometricOrCamera(PackageInfo packageInfo) {
+    private static boolean hasBiometric(PackageInfo packageInfo) {
         if (packageInfo.requestedPermissions != null) {
             for (String permission : packageInfo.requestedPermissions) {
                 if ("android.permission.USE_BIOMETRIC".equals(permission)
-                        || "android.permission.USE_FINGERPRINT".equals(permission)
-                        || "android.permission.CAMERA".equals(permission)) {
+                        || "android.permission.USE_FINGERPRINT".equals(permission)) {
                     return true;
                 }
             }
