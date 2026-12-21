@@ -176,7 +176,12 @@ private fun addRuleDisplayTrial() {
                         instruction.getReference<com.android.tools.smali.dexlib2.iface.reference.FieldReference>() == field
                     } == true
             }
-            if (getters.isEmpty()) throw PatchException("No $property getter in $settingsType")
+            // No getter method is expected when R8 inlined every call site
+            // to a field read. The stored-apps hook unions the display set
+            // in that case, so log and continue to the copy save guard.
+            if (getters.isEmpty()) {
+                logger.warning("No $property getter in $settingsType, readers use field reads")
+            }
             getters.forEach { getter ->
                 val instructions = getter.implementation!!.instructions.toList()
                 val last = instructions.lastIndex
@@ -382,30 +387,51 @@ val splitTunnelingRulesPatch: Patch = patch(
             logger.warning("Skipped the rules row on the split tunneling screen: ${ex.message}")
         }
 
-        captureSplitTunnelingResultHandler()
+        try {
+            captureSplitTunnelingResultHandler()
+        } catch (ex: Exception) {
+            logger.warning("Skipped the split tunneling result handler capture: ${ex.message}")
+        }
 
         addRuleDisplayTrial()
 
-        val appsSplitTunneling = appsSplitTunnelingFingerprint().match()
-        val appListGetters = appsSplitTunneling.instructionMatches.map { it.methodReference.name }.toSet()
-        appsSplitTunneling.method.apply {
-            val reads = implementation!!.instructions.withIndex().filter { (_, instruction) ->
-                instruction.getReference<MethodReference>()?.name in appListGetters
-            }.map { it.index }
-
-            reads.asReversed().forEach { read ->
-                if (getInstruction(read + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
-                    throw PatchException("No result move after the read at $read in $this")
+        // Core union: rule matches join the included/excluded list the VPN
+        // config reads. The reads may be getter calls or, when R8 inlined
+        // the getters, direct field reads whose destination register holds
+        // the list with no move-result after it. Handle both, and never let
+        // this anchor fail the whole patch.
+        try {
+            val appsSplitTunneling = appsSplitTunnelingFingerprint().match()
+            appsSplitTunneling.method.apply {
+                appsSplitTunneling.instructionMatches.map { it.index }.asReversed().forEach { read ->
+                    val instruction = getInstruction(read)
+                    val list: Int
+                    val insertAt: Int
+                    if (instruction.opcode == Opcode.IGET_OBJECT) {
+                        list = (instruction as OneRegisterInstruction).registerA
+                        insertAt = read + 1
+                    } else {
+                        if (getInstruction(read + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
+                            throw PatchException("No result move after the read at $read in $this")
+                        }
+                        list = getInstruction<OneRegisterInstruction>(read + 1).registerA
+                        insertAt = read + 2
+                    }
+                    addInstructions(
+                        insertAt,
+                        """
+                            invoke-static { v$list }, $WITH_MATCHING_APPS
+                            move-result-object v$list
+                        """,
+                    )
                 }
-                val list = getInstruction<OneRegisterInstruction>(read + 1).registerA
-                addInstructions(
-                    read + 2,
-                    """
-                        invoke-static { v$list }, $WITH_MATCHING_APPS
-                        move-result-object v$list
-                    """,
-                )
             }
+            logger.info(
+                "Split tunneling rules union hook in ${appsSplitTunneling.classDef.type} " +
+                    appsSplitTunneling.method.name,
+            )
+        } catch (ex: Exception) {
+            logger.warning("Skipped the split tunneling rules union hook: ${ex.message}")
         }
     }
 }
