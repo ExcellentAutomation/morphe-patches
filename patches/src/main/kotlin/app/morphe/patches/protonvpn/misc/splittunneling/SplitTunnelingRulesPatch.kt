@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getReference
+import app.morphe.patches.protonvpn.misc.anchors.findPropertyField
 import app.morphe.patches.protonvpn.misc.anchors.resourceFieldsPatch
 import app.morphe.patches.protonvpn.misc.settings.patchesSettingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -58,6 +59,12 @@ private const val TAGGED_ITEM = "$RULE_DISPLAY->taggedItem(Ljava/lang/Object;)Lj
 private const val ROW_MODIFIER =
     "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER_PARAMETER = 4
+private const val APPS_ACTIVITY_CLASS = "Lcom/protonvpn/android/ui/settings/SettingsSplitTunnelAppsActivity;"
+private const val ACTIVITY_OPENED = "$RULE_DISPLAY->activityOpened(Ljava/lang/Object;)V"
+private const val DISPLAY_INCLUDED_APPS = "$RULE_DISPLAY->displayIncludedApps(Ljava/util/List;)Ljava/util/List;"
+private const val DISPLAY_EXCLUDED_APPS = "$RULE_DISPLAY->displayExcludedApps(Ljava/util/List;)Ljava/util/List;"
+private const val SAVE_INCLUDED_APPS = "$RULE_DISPLAY->saveIncludedApps(Ljava/util/List;)Ljava/util/List;"
+private const val SAVE_EXCLUDED_APPS = "$RULE_DISPLAY->saveExcludedApps(Ljava/util/List;)Ljava/util/List;"
 private const val ICON_PARAMETER = 1
 private const val TITLE_PARAMETER = 2
 private const val SUMMARY_PARAMETER = 3
@@ -134,6 +141,86 @@ private fun captureSplitTunnelingResultHandler() {
  */
 private fun addRuleDisplayTrial() {
     val viewModelTypes = mutableListOf<String>()
+    // Anchor that cannot miss: the apps activity class name is retained in
+    // the manifest and onCreate is a framework override. Toast A proves the
+    // patched bundle is running and the list was opened.
+    try {
+        val activity = mutableClassDefBy(APPS_ACTIVITY_CLASS)
+        val onCreate = activity.methods.single { method ->
+            method.name == "onCreate" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+        }
+        onCreate.addInstructions(0, "invoke-static { p0 }, $ACTIVITY_OPENED")
+        logger.info("Rule display trial activity hook in $APPS_ACTIVITY_CLASS")
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial activity hook: ${ex.message}")
+    }
+
+    // Anchor that cannot miss: SplitTunnelingSettings is already identified
+    // by its toString for the VPN config union. Union rule matches into its
+    // included/excluded getters, so every reader (apps list stored read,
+    // summary, unsaved check, VPN config) sees rule apps as selected. The
+    // stored fields stay manual-only because copy and serialization read
+    // fields, not getters. Toast B reports the union counts.
+    try {
+        val settingsType = SplitTunnelingSettingsToStringFingerprint.originalClassDef.type
+        val settings = mutableClassDefBy(settingsType)
+        listOf(
+            "includedApps" to DISPLAY_INCLUDED_APPS,
+            "excludedApps" to DISPLAY_EXCLUDED_APPS,
+        ).forEach { (property, display) ->
+            val field = findPropertyField(SplitTunnelingSettingsToStringFingerprint, property)
+            val getters = settings.methods.filter { method ->
+                method.parameterTypes.isEmpty() && method.returnType == "Ljava/util/List;" &&
+                    method.implementation?.instructions?.any { instruction ->
+                        instruction.getReference<com.android.tools.smali.dexlib2.iface.reference.FieldReference>() == field
+                    } == true
+            }
+            if (getters.isEmpty()) throw PatchException("No $property getter in $settingsType")
+            getters.forEach { getter ->
+                val instructions = getter.implementation!!.instructions.toList()
+                val last = instructions.lastIndex
+                if (getter.getInstruction(last).opcode != Opcode.RETURN_OBJECT) {
+                    throw PatchException("No return-object at end of $property getter")
+                }
+                val result = getter.getInstruction<OneRegisterInstruction>(last).registerA
+                getter.addInstructions(
+                    last,
+                    """
+                        invoke-static { v$result }, $display
+                        move-result-object v$result
+                    """,
+                )
+                logger.info("Rule display trial $property getter hook in $settingsType ${getter.name}")
+            }
+        }
+
+        // Save guard: the data-class copy is how updateSplitTunnelApps and
+        // every other settings update persist. Strip rule-only apps from
+        // the excluded (p4) and included (p6) lists before they are stored,
+        // keeping apps that were manually selected.
+        val copies = settings.methods.filter { method ->
+            method.returnType == settingsType && method.parameterTypes.size == 6 &&
+                method.parameterTypes[0].toString() == "Z" &&
+                method.parameterTypes.drop(2).all { it.toString() == "Ljava/util/List;" }
+        }
+        if (copies.isEmpty()) throw PatchException("No copy method in $settingsType")
+        copies.forEach { copy ->
+            copy.addInstructions(
+                0,
+                """
+                    invoke-static { p4 }, $SAVE_EXCLUDED_APPS
+                    move-result-object p4
+                    invoke-static { p6 }, $SAVE_INCLUDED_APPS
+                    move-result-object p6
+                """,
+            )
+            logger.info("Rule display trial copy save guard in $settingsType ${copy.name}")
+        }
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial settings hooks: ${ex.message}")
+    }
+
     try {
         // Hook every candidate read, not just a unique match: displaySelected
         // is idempotent, and a second candidate (for example the TV read)
