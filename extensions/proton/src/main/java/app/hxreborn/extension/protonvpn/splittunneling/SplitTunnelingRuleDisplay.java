@@ -56,11 +56,11 @@ public final class SplitTunnelingRuleDisplay {
 
     private static Set<String> originalManual = Collections.emptySet();
 
+    private static boolean diagnosticShown;
+
     private SplitTunnelingRuleDisplay() {
 
     }
-
-    private static boolean diagnosticShown;
 
     public static synchronized Set<String> displaySelected(Set<String> stored) {
         if (!SplitTunnelingRuleSettings.isActive()) {
