@@ -140,7 +140,7 @@ public final class SplitTunnelingRuleDisplay {
                 "androidx.compose.ui.draw.DrawModifierKt", "androidx.compose.ui.draw.AlphaModifierKt"}) {
             try {
                 final Method alpha = Class.forName(alphaClass)
-                    .getMethod("alpha", modifier.getClass().getInterfaces()[0], float.class);
+                    .getMethod("alpha", Class.forName("androidx.compose.ui.Modifier"), float.class);
                 return alpha.invoke(null, modifier, RULE_ALPHA);
             } catch (ReflectiveOperationException | RuntimeException ex) {
                 Log.w(VpnSettings.LOG_TAG, "No compose alpha modifier via " + alphaClass, ex);
