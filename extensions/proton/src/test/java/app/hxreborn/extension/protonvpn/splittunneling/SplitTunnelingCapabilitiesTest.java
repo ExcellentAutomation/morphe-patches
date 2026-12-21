@@ -398,19 +398,24 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void shoppingCapturesAmazonWalmartAndTarget() {
-        install("com.amazon.mShop.android.shopping");
-        install("com.walmart.android");
-        install("com.target.ui");
+    public void shoppingCapturesBigRetailersByGenericSignals() {
+        // Package carries a shopping word, own checkout component.
+        installCheckoutSdkApp("com.example.mshop.shopping", "com.example.checkout.CheckoutActivity");
+        // Big-box name containing "mart", own payment component.
+        installCheckoutSdkApp("com.example.bigboxmart", "com.example.payments.PaymentActivity");
+        // No shopping word in name or package: cart and deals components
+        // supply the keyword, checkout component supplies the checkout.
+        installCheckoutSdkApp("com.example.bullseye", "com.example.checkout.CheckoutActivity",
+                "com.example.cart.CartActivity", "com.example.deals.DealsActivity");
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING),
-                detected.get("com.amazon.mShop.android.shopping"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.walmart.android"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.target.ui"));
+                detected.get("com.example.mshop.shopping"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.bigboxmart"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.bullseye"));
     }
 
     @Test

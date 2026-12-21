@@ -83,7 +83,7 @@ final class SplitTunnelingCapabilities {
     private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
 
     // Any checkout, not only Google Pay: payment SDKs and the big retailers'
-    // own checkout stacks. Shopping still needs a shopping keyword as well,
+    // own checkout components. Shopping still needs a shopping keyword as well,
     // and banking apps are excluded, so payment SDKs alone do not open it.
     private static final String[] CHECKOUT_SDK_PREFIXES = {
         "com.stripe.",
@@ -95,19 +95,14 @@ final class SplitTunnelingCapabilities {
         "com.klarna.",
         "com.affirm.",
         "com.afterpay.",
-        "com.shopify.",
-        "com.amazon.pay",
-        "com.amazon.identity",
-        "com.amazon.mShop.",
-        "com.walmart.",
-        "com.target."
+        "com.shopify."
     };
 
     private static final String[] SHOPPING_KEYWORDS = {
         "shop", "shopping", "store", "mart", "market", "marketplace", "cart", "buy",
         "delivery", "grocery", "groceries", "retail", "sale", "deals", "fashion",
         "clothing", "shoes", "pharmacy", "food", "restaurant", "eats", "menu",
-        "pickup", "takeout", "tickets", "amazon", "walmart", "target"
+        "pickup", "takeout", "tickets"
     };
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
@@ -299,7 +294,7 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
-                if (hasCheckout(info, packageInfo) && hasShoppingKeyword(info, packageManager)
+                if (hasCheckout(info, packageInfo) && hasShoppingKeyword(info, packageInfo, packageManager)
                         && !isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
                 }
@@ -435,27 +430,45 @@ final class SplitTunnelingCapabilities {
     private static boolean hasCheckoutComponent(ComponentInfo[] components) {
         if (components != null) {
             for (ComponentInfo component : components) {
-                if (component.name != null
-                        && component.name.toLowerCase(Locale.ROOT).contains("checkout")) {
-                    return true;
+                if (component.name != null) {
+                    final String name = component.name.toLowerCase(Locale.ROOT);
+                    if (name.contains("checkout") || name.contains("payment")) {
+                        return true;
+                    }
                 }
             }
         }
         return false;
     }
 
-    // Keyword guard: a word in the label or a package segment starting with
-    // a shopping keyword. Harvested manifest words are not used here, so a
-    // checkout SDK cannot supply its own keyword.
-    private static boolean hasShoppingKeyword(ApplicationInfo info, PackageManager packageManager) {
+    // Keyword guard, generic only: a label or package word starting with a
+    // shopping keyword (or containing "mart", as in a big-box name), or a
+    // component word that is a shopping keyword. Checkout and payment are
+    // not keywords, so a checkout component cannot supply its own keyword;
+    // a cart, deals, grocery, pickup, or similar component can.
+    private static boolean hasShoppingKeyword(ApplicationInfo info, PackageInfo packageInfo,
+            PackageManager packageManager) {
         final Set<String> words = new HashSet<>();
         addWords(words, info.packageName);
         addWords(words, String.valueOf(info.loadLabel(packageManager)));
         for (String word : words) {
+            if (word.contains("mart")) {
+                return true;
+            }
             for (String keyword : SHOPPING_KEYWORDS) {
                 if (word.startsWith(keyword)) {
                     return true;
                 }
+            }
+        }
+        final Set<String> componentWords = new HashSet<>();
+        addComponentWords(componentWords, packageInfo.activities);
+        addComponentWords(componentWords, packageInfo.services);
+        addComponentWords(componentWords, packageInfo.receivers);
+        addComponentWords(componentWords, packageInfo.providers);
+        for (String keyword : SHOPPING_KEYWORDS) {
+            if (componentWords.contains(keyword)) {
+                return true;
             }
         }
         return false;
