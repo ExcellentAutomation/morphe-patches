@@ -322,41 +322,73 @@ private fun addRuleDisplayTrial() {
     }
     if (!saveHooked) logger.warning("Skipped the rule display trial save hook: no candidate class hooked")
 
-    // The row composable is the static call both action wrappers make with
-    // (item, action, label resource, icon resource, modifier, ...).
+    // Row hook, anchored on the row composable itself by its unique log
+    // string. The wrapper/resource anchor is kept as a fallback: wrappers
+    // may inline into the lazy list, and their resource constants may not
+    // survive, which is how the row hook missed while the union worked.
     try {
-        val rowReferences = (LabeledItemRemoveRowFingerprint.matchAll() +
-            LabeledItemAddRowFingerprint.matchAll())
-            .flatMap { match ->
-                match.method.implementation!!.instructions.mapNotNull {
-                    it.getReference<MethodReference>()
-                }
+        var rowHooked = false
+        LabeledItemRowFingerprint.matchAll().forEach { match ->
+            val parameters = match.method.parameterTypes.map(CharSequence::toString)
+            val modifierParameter = parameters.indexOf(COMPOSE_MODIFIER)
+            if (parameters.size < 3 || modifierParameter < 2) {
+                logger.warning(
+                    "Skipped row candidate ${match.classDef.type} ${match.method.name} $parameters",
+                )
+                return@forEach
             }
-            .filter { reference ->
-                val parameters = reference.parameterTypes.map(CharSequence::toString)
-                parameters.size > ROW_MODIFIER_PARAMETER &&
-                    parameters[2] == "I" && parameters[3] == "I" &&
-                    parameters[ROW_MODIFIER_PARAMETER] == COMPOSE_MODIFIER
-            }
-            .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
-        if (rowReferences.isEmpty()) throw PatchException("No labeled item row call in the action wrappers")
-        rowReferences.forEach { reference ->
-            val row = mutableClassDefBy(reference.definingClass).methods.single { method ->
-                method.name == reference.name &&
-                    method.parameterTypes.map(CharSequence::toString) ==
-                    reference.parameterTypes.map(CharSequence::toString)
-            }
-            row.addInstructions(
+            match.method.addInstructions(
                 0,
                 """
                     invoke-static { p0, p1 }, $GUARD_ROW_ACTION
                     move-result-object p1
                     invoke-static { p0 }, $TAGGED_ITEM
                     move-result-object p0
-                    invoke-static { p0, p$ROW_MODIFIER_PARAMETER }, $ROW_MODIFIER
-                    move-result-object p$ROW_MODIFIER_PARAMETER
+                    invoke-static { p0, p$modifierParameter }, $ROW_MODIFIER
+                    move-result-object p$modifierParameter
                 """,
             )
+            rowHooked = true
+            logger.info(
+                "Rule display trial row hook in ${match.classDef.type} ${match.method.name} " +
+                    "modifier parameter $modifierParameter",
+            )
+        }
+        if (!rowHooked) {
+            val rowReferences = (LabeledItemRemoveRowFingerprint.matchAll() +
+                LabeledItemAddRowFingerprint.matchAll())
+                .flatMap { match ->
+                    match.method.implementation!!.instructions.mapNotNull {
+                        it.getReference<MethodReference>()
+                    }
+                }
+                .filter { reference ->
+                    val parameters = reference.parameterTypes.map(CharSequence::toString)
+                    parameters.size > ROW_MODIFIER_PARAMETER &&
+                        parameters[2] == "I" && parameters[3] == "I" &&
+                        parameters[ROW_MODIFIER_PARAMETER] == COMPOSE_MODIFIER
+                }
+                .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+            if (rowReferences.isEmpty()) throw PatchException("No labeled item row anchor matched")
+            rowReferences.forEach { reference ->
+                val row = mutableClassDefBy(reference.definingClass).methods.single { method ->
+                    method.name == reference.name &&
+                        method.parameterTypes.map(CharSequence::toString) ==
+                        reference.parameterTypes.map(CharSequence::toString)
+                }
+                row.addInstructions(
+                    0,
+                    """
+                        invoke-static { p0, p1 }, $GUARD_ROW_ACTION
+                        move-result-object p1
+                        invoke-static { p0 }, $TAGGED_ITEM
+                        move-result-object p0
+                        invoke-static { p0, p$ROW_MODIFIER_PARAMETER }, $ROW_MODIFIER
+                        move-result-object p$ROW_MODIFIER_PARAMETER
+                    """,
+                )
+                logger.info("Rule display trial row hook via wrapper in ${reference.definingClass}")
+            }
         }
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial row hook: ${ex.message}")

@@ -12,9 +12,11 @@ package app.morphe.patches.protonvpn.misc.splittunneling
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.protonvpn.misc.anchors.ToStringFingerprint
 import app.morphe.patches.protonvpn.misc.anchors.propertyRead
@@ -141,4 +143,14 @@ internal object LabeledItemAddRowFingerprint : Fingerprint(
         resourceField(ResourceType.STRING, "add"),
         resourceField(ResourceType.DRAWABLE, "ic_proton_plus_circle"),
     ),
+)
+
+/**
+ * The row composable itself, by the log line only it contains. The action
+ * wrappers may inline into the lazy list or lose their resource constants,
+ * but this string stays in the row body however it is reached.
+ */
+internal object LabeledItemRowFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf(string("Icon drawable type:", StringComparisonType.STARTS_WITH)),
 )
