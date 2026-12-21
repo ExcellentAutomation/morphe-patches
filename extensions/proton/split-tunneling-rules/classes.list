@@ -7,7 +7,6 @@ app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingCapabilities$Detec
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingCategory
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingCategoryRow
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingReconnect
-app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleDisplay
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleEditor
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleEditor$1
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleEditor$FlowLayout
