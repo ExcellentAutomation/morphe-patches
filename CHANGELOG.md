@@ -1,3 +1,13 @@
+## [1.119.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.7...v1.119.0) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Generic shopping signals only, no retailer brands ([2a8c911](https://github.com/ExcellentAutomation/morphe-patches/commit/2a8c911cf0f5e18430651e7e2fdfb94bcbe50cdb))
+
+### New Features
+
+* **Proton VPN:** Shopping by any checkout plus keyword, tag rule rows at data level ([9552263](https://github.com/ExcellentAutomation/morphe-patches/commit/955226317963f9038db20d99dd1e0a549766a7e1))
+
 ## [1.118.7](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.6...v1.118.7) (2026-12-21)
 
 ### Bug Fixes
