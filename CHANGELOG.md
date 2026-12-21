@@ -1,3 +1,9 @@
+## [1.118.6](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.5...v1.118.6) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Match split tunneling app lists by field read ([5659054](https://github.com/ExcellentAutomation/morphe-patches/commit/56590547b16001e9f206c97a8d2f4b5e024db41f))
+
 ## [1.118.5](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.4...v1.118.5) (2026-12-21)
 
 ### Bug Fixes
