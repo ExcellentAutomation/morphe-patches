@@ -30,6 +30,7 @@ import app.morphe.patches.shared.misc.proton.markPatchApplied
 import app.morphe.patches.shared.misc.smali.forwardStub
 import app.morphe.patches.shared.misc.smali.replaceStub
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -60,6 +61,7 @@ private const val TAGGED_LABEL =
     "$RULE_DISPLAY->taggedLabel(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
 private const val GREY_ICON =
     "$RULE_DISPLAY->greyIcon(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"
+private const val TAG_ITEM_IN_PLACE = "$RULE_DISPLAY->tagItemInPlace(Ljava/lang/Object;)V"
 private const val ROW_MODIFIER =
     "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER_PARAMETER = 4
@@ -405,21 +407,82 @@ private fun addRuleDisplayTrial() {
     try {
         val constructors = LabeledItemConstructorFingerprint.matchAll()
         if (constructors.isEmpty()) throw PatchException("No labeled item constructor matched")
-        constructors.forEach { match ->
-            match.method.addInstructions(
-                0,
-                """
-                    invoke-static { p1, p2 }, $TAGGED_LABEL
-                    move-result-object p2
+        // Every constructor of each candidate class, primary and synthetic
+        // defaults alike: the first two parameters are id and label in both.
+        constructors.map { it.classDef.type }.distinct().forEach { type ->
+            mutableClassDefBy(type).methods.filter { method ->
+                method.name == "<init>" &&
+                    method.parameterTypes.map(CharSequence::toString).take(2) ==
+                    listOf("Ljava/lang/String;", "Ljava/lang/String;")
+            }.forEach { constructor ->
+                val parameters = constructor.parameterTypes.map(CharSequence::toString)
+                val grey = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
+                    """
                     invoke-static { p1, p4 }, $GREY_ICON
                     move-result-object p4
                     check-cast p4, Landroid/graphics/drawable/Drawable;
-                """,
-            )
-            logger.info("Rule display trial item constructor hook in ${match.classDef.type}")
+                    """
+                } else {
+                    ""
+                }
+                constructor.addInstructions(
+                    0,
+                    """
+                    invoke-static { p1, p2 }, $TAGGED_LABEL
+                    move-result-object p2
+                    $grey
+                    """,
+                )
+                logger.info("Rule display trial item constructor hook in $type $parameters")
+            }
         }
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial item constructor hook: ${ex.message}")
+    }
+
+    // Construction sites: tag each item in place right after it is created.
+    // This still runs if the constructor is inlined into the call site or
+    // its shape anchor misses, as long as the creation call itself remains.
+    try {
+        var sites = 0
+        (LabeledItemConstructionFingerprint.matchAll() +
+            LabeledItemDefaultConstructionFingerprint.matchAll())
+            .distinctBy { "${it.classDef.type}->${it.method.name}${it.method.parameterTypes}" }
+            .forEach { match ->
+                val calls = match.method.implementation!!.instructions.withIndex()
+                    .filter { (_, instruction) ->
+                        val reference = instruction.getReference<MethodReference>()
+                        instruction.opcode == Opcode.INVOKE_DIRECT &&
+                            reference?.name == "<init>" &&
+                            reference.parameterTypes.map(CharSequence::toString).take(2) ==
+                            listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+                            reference.parameterTypes.getOrNull(3)?.toString() ==
+                            "Landroid/graphics/drawable/Drawable;"
+                    }
+                    .map { it.index }
+                calls.asReversed().forEach { call ->
+                    val instruction = match.method.getInstruction(call)
+                    val receiver = when (instruction) {
+                        is FiveRegisterInstruction -> instruction.registerC
+                        is RegisterRangeInstruction -> instruction.startRegister
+                        else -> return@forEach
+                    }
+                    match.method.addInstructions(
+                        call + 1,
+                        "invoke-static { v$receiver }, $TAG_ITEM_IN_PLACE",
+                    )
+                    sites++
+                }
+                if (calls.isNotEmpty()) {
+                    logger.info(
+                        "Rule display trial item construction sites in " +
+                            "${match.classDef.type} ${match.method.name}: ${calls.size}",
+                    )
+                }
+            }
+        if (sites == 0) throw PatchException("No labeled item construction site matched")
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial construction site hook: ${ex.message}")
     }
 }
 
