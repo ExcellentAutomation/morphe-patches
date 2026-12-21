@@ -1,0 +1,227 @@
+/*
+ * Copyright © 2026 hxreborn
+ * https://github.com/hxreborn/morphe-patches
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to
+ * this code.
+ */
+package app.hxreborn.extension.protonvpn.splittunneling;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.util.Log;
+
+import androidx.compose.ui.Modifier;
+import androidx.compose.ui.draw.AlphaModifierKt;
+
+import app.morphe.extension.shared.Utils;
+
+import app.hxreborn.extension.protonvpn.settings.VpnSettings;
+
+/**
+ * TEMPORARY trial: rule-controlled apps shown greyed and tagged in Proton's own
+ * split tunneling apps list. Revert this class and its patch hooks to remove.
+ */
+@SuppressWarnings("unused")
+public final class SplitTunnelingRuleDisplay {
+
+    private static final float RULE_ALPHA = 0.45f;
+
+    private static Map<String, String> cachedTags;
+
+    private static String cachedKey;
+
+    private static Set<String> originalManual = Collections.emptySet();
+
+    private SplitTunnelingRuleDisplay() {
+
+    }
+
+    public static synchronized Set<String> displaySelected(Set<String> stored) {
+        if (!SplitTunnelingRuleSettings.isActive()) {
+            originalManual = Collections.emptySet();
+            return stored;
+        }
+        originalManual = new LinkedHashSet<>(stored);
+        return displaySelected(stored, ruleTags().keySet());
+    }
+
+    static Set<String> displaySelected(Set<String> stored, Set<String> rulePackages) {
+        final Set<String> display = new LinkedHashSet<>(stored);
+        display.addAll(rulePackages);
+        return display;
+    }
+
+    public static synchronized List<String> saveSelected(List<String> current) {
+        if (!SplitTunnelingRuleSettings.isActive()) {
+            return current;
+        }
+        return saveSelected(current, originalManual, ruleTags().keySet());
+    }
+
+    static List<String> saveSelected(List<String> current, Set<String> manual, Set<String> rulePackages) {
+        final List<String> saved = new ArrayList<>();
+        for (String packageName : current) {
+            if (!rulePackages.contains(packageName) || manual.contains(packageName)) {
+                saved.add(packageName);
+            }
+        }
+        return saved;
+    }
+
+    public static synchronized boolean isRuleControlled(String packageName) {
+        return packageName != null && SplitTunnelingRuleSettings.isActive() && ruleTags().containsKey(packageName);
+    }
+
+    static String ruleTag(String packageName) {
+        return ruleTags().get(packageName);
+    }
+
+    /** Returns the item unchanged, or a dummy with an empty id so removal is a no-op. */
+    public static Object guardRemoveItem(Object item) {
+        final String id = itemId(item);
+        if (id == null || !isRuleControlled(id)) {
+            return item;
+        }
+        try {
+            final Constructor<?> constructor = item.getClass()
+                .getConstructor(String.class, String.class, int.class, Drawable.class);
+            return constructor.newInstance("", itemLabel(item), 0, null);
+        } catch (ReflectiveOperationException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not guard a rule-controlled app row", ex);
+            return item;
+        }
+    }
+
+    /** Returns a copy of the item with the rule tag appended to its label. */
+    public static Object taggedItem(Object item) {
+        final String id = itemId(item);
+        if (id == null || !isRuleControlled(id)) {
+            return item;
+        }
+        try {
+            final Constructor<?> constructor = item.getClass()
+                .getConstructor(String.class, String.class, int.class, Drawable.class);
+            final Object iconRes = item.getClass().getMethod("getIconRes").invoke(item);
+            final Object iconDrawable = item.getClass().getMethod("getIconDrawable").invoke(item);
+            return constructor.newInstance(id, itemLabel(item) + "  [" + ruleTag(id) + "]", iconRes, iconDrawable);
+        } catch (ReflectiveOperationException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app row", ex);
+            return item;
+        }
+    }
+
+    public static Modifier rowModifier(Object item, Modifier modifier) {
+        final String id = itemId(item);
+        if (id == null || modifier == null || !isRuleControlled(id)) {
+            return modifier;
+        }
+        return AlphaModifierKt.alpha(modifier, RULE_ALPHA);
+    }
+
+    private static String itemId(Object item) {
+        return itemText(item, "getId");
+    }
+
+    private static String itemLabel(Object item) {
+        final String label = itemText(item, "getLabel");
+        return (label != null) ? label : "";
+    }
+
+    private static String itemText(Object item, String getter) {
+        if (item == null) {
+            return null;
+        }
+        try {
+            final Method method = item.getClass().getMethod(getter);
+            final Object value = method.invoke(item);
+            return (value instanceof String) ? (String) value : null;
+        } catch (ReflectiveOperationException ex) {
+            return null;
+        }
+    }
+
+    private static synchronized Map<String, String> ruleTags() {
+        final Set<SplitTunnelingCategory> categories = SplitTunnelingRuleSettings.categories();
+        final List<String> keywords = SplitTunnelingRuleSettings.keywords();
+        final String key = categories + "|" + keywords;
+        if (cachedTags != null && key.equals(cachedKey)) {
+            return cachedTags;
+        }
+        final Map<String, String> tags = new HashMap<>();
+        final Context context = Utils.getContext();
+        if (context != null) {
+            try {
+                for (SplitTunnelingApp app : SplitTunnelingRules.installedApps(context)) {
+                    final String tag = tagFor(app, categories, keywords);
+                    if (tag != null) {
+                        tags.put(app.packageName, tag);
+                    }
+                }
+            } catch (RuntimeException ex) {
+                Log.w(VpnSettings.LOG_TAG, "Could not read rule tags, using saved matches", ex);
+                tags.clear();
+            }
+        }
+        if (tags.isEmpty()) {
+            for (String packageName : SplitTunnelingRuleSettings.matchedApps()) {
+                tags.put(packageName, "Rule");
+            }
+        }
+        cachedTags = tags;
+        cachedKey = key;
+        return tags;
+    }
+
+    static String tagFor(SplitTunnelingApp app, Set<SplitTunnelingCategory> categories, List<String> keywords) {
+        for (SplitTunnelingCategory category : categories) {
+            if (category.contains(app)) {
+                return category.label;
+            }
+        }
+        final String name = app.label.toLowerCase(Locale.ROOT);
+        for (String keyword : keywords) {
+            final String normalized = keyword.toLowerCase(Locale.ROOT);
+            if (startsAWord(name, normalized) || app.words.contains(normalized)) {
+                return keyword;
+            }
+        }
+        return null;
+    }
+
+    private static boolean startsAWord(String name, String keyword) {
+        int index = name.indexOf(keyword);
+        while (index >= 0) {
+            if (index == 0 || !Character.isLetterOrDigit(name.charAt(index - 1))) {
+                return true;
+            }
+            index = name.indexOf(keyword, index + 1);
+        }
+        return false;
+    }
+
+}
