@@ -1,3 +1,9 @@
+## [1.118.5](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.4...v1.118.5) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Anchor temp rule display on activity and settings getters ([92961e3](https://github.com/ExcellentAutomation/morphe-patches/commit/92961e39ca6beef1bac1e3880f9bdf5f74fa0fce))
+
 ## [1.118.4](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.3...v1.118.4) (2026-12-21)
 
 ### Bug Fixes
