@@ -209,6 +209,18 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installFinanceSdkApp(String packageName, String activityName) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+        activity.packageName = packageName;
+        activity.name = activityName;
+        info.activities = new android.content.pm.ActivityInfo[] {activity};
+        this.packages.installPackage(info);
+    }
+
     private void install(String packageName) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -336,11 +348,8 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsAShoppingAppByCheckoutCameraAndFlashlight() {
-        installCheckoutAppWithPermissions(SHOP_APP, "android.permission.CAMERA",
-                "android.permission.FLASHLIGHT");
-        installCheckoutAppWithPermissions("com.example.cameraonly", "android.permission.CAMERA");
-        installCheckoutAppWithPermissions("com.example.flashlightonly", "android.permission.FLASHLIGHT");
+    public void detectsAShoppingAppByCheckoutFlagOnly() {
+        installCheckoutAppWithPermissions(SHOP_APP);
         installWithBooleanMetaData(PLAIN_APP, "com.google.android.gms.wallet.api.enabled", false);
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
@@ -348,8 +357,6 @@ public final class SplitTunnelingCapabilitiesTest {
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
-        assertNull(detected.get("com.example.cameraonly"));
-        assertNull(detected.get("com.example.flashlightonly"));
         assertNull(detected.get(PLAIN_APP));
     }
 
@@ -377,6 +384,25 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidactivity"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidmetadata"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsBankingAppsByFinanceSdkPrefixes() {
+        installFinanceSdkApp("com.example.mitekapp",
+                "com.miteksystems.misnap.workflow.MiSnapWorkflowActivity");
+        installFinanceSdkApp("com.example.zerohashapp", "xyz.connect.sdk.CoinbaseLoginActivity");
+        install("com.zellepay.zelle");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.mitekapp"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING),
+                detected.get("com.example.zerohashapp"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.zellepay.zelle"));
         assertNull(detected.get(PLAIN_APP));
     }
 
