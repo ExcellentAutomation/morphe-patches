@@ -17,7 +17,6 @@ import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.protonvpn.misc.anchors.ToStringFingerprint
-import app.morphe.patches.protonvpn.misc.anchors.propertyGetterCall
 import app.morphe.patches.protonvpn.misc.anchors.propertyRead
 import app.morphe.patches.protonvpn.misc.anchors.resourceField
 import app.morphe.patches.protonvpn.misc.restrictions.restrictionGuardFingerprint
@@ -42,8 +41,12 @@ internal fun appsSplitTunnelingFingerprint() = Fingerprint(
         "Z",
     ),
     filters = listOf(
-        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
-        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
+        // Field reads, not getter calls: Proton 5.22.3.0 release builds
+        // inline the included/excluded getters and remove the methods, so
+        // requiring a getter failed the whole rules patch. The fields are
+        // identified structurally from the toString labels, not by name.
+        propertyRead(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
+        propertyRead(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
     ),
 )
 
