@@ -376,8 +376,8 @@ public final class SplitTunnelingCapabilitiesTest {
     @Test
     public void detectsABankingAppByItsPlaidLinkSdk() {
         installPlaidApp("com.example.plaidactivity", true, false, "android.permission.USE_BIOMETRIC");
-        installPlaidApp("com.example.plaidmetadata", false, true, "android.permission.CAMERA");
-        installPlaidApp("com.example.plaidplain", true, false, "android.permission.INTERNET");
+        installPlaidApp("com.example.plaidmetadata", false, true, "android.permission.USE_FINGERPRINT");
+        installPlaidApp("com.example.plaidplain", true, false, "android.permission.CAMERA");
         install(PLAIN_APP);
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
