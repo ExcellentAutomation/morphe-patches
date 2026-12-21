@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T03:25:14",
-  "description": "## [1.118.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.2...v1.118.3) (2026-12-21)\n\n### Bug Fixes\n\n* **Proton VPN:** Anchor temp rule display trial by fingerprint ([ecb791c](https://github.com/ExcellentAutomation/morphe-patches/commit/ecb791c5f1247e92c98cf974e159b484eb4bbd9f))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.118.3/patches-1.118.3.mpp",
+  "created_at": "2026-12-21T03:42:58",
+  "description": "## [1.118.4](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.3...v1.118.4) (2026-12-21)\n\n### Bug Fixes\n\n* **Proton VPN:** Anchor temp rule display on field reads ([8a53a8f](https://github.com/ExcellentAutomation/morphe-patches/commit/8a53a8f5a05b2dabe5f48ac6d540db3b8e744bc2))\n* **Proton VPN:** Fix temp rule display field order ([b8c9002](https://github.com/ExcellentAutomation/morphe-patches/commit/b8c9002b67df80773ffb7fb2a0dd7ffd83c45ba2))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.118.4/patches-1.118.4.mpp",
   "signature_download_url": "",
-  "version": "1.118.3"
+  "version": "1.118.4"
 }
