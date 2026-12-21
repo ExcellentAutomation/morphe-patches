@@ -56,6 +56,10 @@ private const val SAVE_SELECTED = "$RULE_DISPLAY->saveSelected(Ljava/util/List;)
 private const val GUARD_ROW_ACTION =
     "$RULE_DISPLAY->guardRowAction(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val TAGGED_ITEM = "$RULE_DISPLAY->taggedItem(Ljava/lang/Object;)Ljava/lang/Object;"
+private const val TAGGED_LABEL =
+    "$RULE_DISPLAY->taggedLabel(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+private const val GREY_ICON =
+    "$RULE_DISPLAY->greyIcon(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER =
     "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER_PARAMETER = 4
@@ -392,6 +396,30 @@ private fun addRuleDisplayTrial() {
         }
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial row hook: ${ex.message}")
+    }
+
+    // Data-level tag and faded icon in the labeled item constructor. This
+    // does not depend on the row composable, its log string, or the alpha
+    // modifier class, all of which may miss in release builds. Toast D
+    // proves a rule item was constructed and tagged.
+    try {
+        val constructors = LabeledItemConstructorFingerprint.matchAll()
+        if (constructors.isEmpty()) throw PatchException("No labeled item constructor matched")
+        constructors.forEach { match ->
+            match.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1, p2 }, $TAGGED_LABEL
+                    move-result-object p2
+                    invoke-static { p1, p4 }, $GREY_ICON
+                    move-result-object p4
+                    check-cast p4, Landroid/graphics/drawable/Drawable;
+                """,
+            )
+            logger.info("Rule display trial item constructor hook in ${match.classDef.type}")
+        }
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial item constructor hook: ${ex.message}")
     }
 }
 

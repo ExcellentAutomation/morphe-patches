@@ -82,6 +82,34 @@ final class SplitTunnelingCapabilities {
 
     private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
 
+    // Any checkout, not only Google Pay: payment SDKs and the big retailers'
+    // own checkout stacks. Shopping still needs a shopping keyword as well,
+    // and banking apps are excluded, so payment SDKs alone do not open it.
+    private static final String[] CHECKOUT_SDK_PREFIXES = {
+        "com.stripe.",
+        "com.squareup.",
+        "com.adyen.",
+        "com.braintreepayments.",
+        "com.paypal.",
+        "com.checkout.",
+        "com.klarna.",
+        "com.affirm.",
+        "com.afterpay.",
+        "com.shopify.",
+        "com.amazon.pay",
+        "com.amazon.identity",
+        "com.amazon.mShop.",
+        "com.walmart.",
+        "com.target."
+    };
+
+    private static final String[] SHOPPING_KEYWORDS = {
+        "shop", "shopping", "store", "mart", "market", "marketplace", "cart", "buy",
+        "delivery", "grocery", "groceries", "retail", "sale", "deals", "fashion",
+        "clothing", "shoes", "pharmacy", "food", "restaurant", "eats", "menu",
+        "pickup", "takeout", "tickets", "amazon", "walmart", "target"
+    };
+
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
 
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
@@ -158,7 +186,6 @@ final class SplitTunnelingCapabilities {
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
         markHealthAndVideoApps(detected, words, packageManager, selectableApps);
-        markShoppingApps(detected, selectableApps);
         return new Detection(detected, words);
     }
 
@@ -272,6 +299,10 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
+                if (hasCheckout(info, packageInfo) && hasShoppingKeyword(info, packageManager)
+                        && !isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+                }
                 wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
@@ -383,13 +414,51 @@ final class SplitTunnelingCapabilities {
         return false;
     }
 
-    private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
-            List<ApplicationInfo> selectableApps) {
-        for (ApplicationInfo info : selectableApps) {
-            if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
-                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+    private static boolean isDetected(Map<String, Set<SplitTunnelingCategory>> detected, String packageName,
+            SplitTunnelingCategory category) {
+        final Set<SplitTunnelingCategory> categories = detected.get(packageName);
+        return categories != null && categories.contains(category);
+    }
+
+    private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo) {
+        if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+            return true;
+        }
+        if (matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
+            return true;
+        }
+        // Retailers with their own checkout name a component for it.
+        return hasCheckoutComponent(packageInfo.activities) || hasCheckoutComponent(packageInfo.services)
+                || hasCheckoutComponent(packageInfo.receivers) || hasCheckoutComponent(packageInfo.providers);
+    }
+
+    private static boolean hasCheckoutComponent(ComponentInfo[] components) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                if (component.name != null
+                        && component.name.toLowerCase(Locale.ROOT).contains("checkout")) {
+                    return true;
+                }
             }
         }
+        return false;
+    }
+
+    // Keyword guard: a word in the label or a package segment starting with
+    // a shopping keyword. Harvested manifest words are not used here, so a
+    // checkout SDK cannot supply its own keyword.
+    private static boolean hasShoppingKeyword(ApplicationInfo info, PackageManager packageManager) {
+        final Set<String> words = new HashSet<>();
+        addWords(words, info.packageName);
+        addWords(words, String.valueOf(info.loadLabel(packageManager)));
+        for (String word : words) {
+            for (String keyword : SHOPPING_KEYWORDS) {
+                if (word.startsWith(keyword)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void mark(Map<String, Set<SplitTunnelingCategory>> detected, String packageName,
