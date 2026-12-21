@@ -41,6 +41,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -361,7 +362,8 @@ final class SplitTunnelingCapabilities {
     // health, cast/PiP video, system apps), counts as another category for v3/v5.
     private static boolean inOtherCategory(Map<String, Set<SplitTunnelingCategory>> detected,
             ApplicationInfo info) {
-        if (info.category != ApplicationInfo.CATEGORY_UNDEFINED
+        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && info.category != ApplicationInfo.CATEGORY_UNDEFINED)
                 || (info.flags & (ApplicationInfo.FLAG_SYSTEM
                         | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
             return true;
