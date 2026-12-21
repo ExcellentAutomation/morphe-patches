@@ -85,7 +85,8 @@ public final class SplitTunnelingRuleDisplay {
             return;
         }
         activityDiagnosticShown = true;
-        Utils.showToastLong("Rule display A: apps list opened");
+        final int rule = SplitTunnelingRuleSettings.isActive() ? rulePackages().size() : 0;
+        Utils.showToastLong("Rule display A: apps list opened, rule " + rule);
     }
 
     public static synchronized List<String> displayIncludedApps(List<String> stored) {
@@ -224,6 +225,40 @@ public final class SplitTunnelingRuleDisplay {
             Utils.showToastLong("Rule display D: tagged " + id + tag);
         }
         return label.endsWith(tag) ? label : label + tag;
+    }
+
+    /**
+     * Tags an item in place after construction, hooked at construction
+     * sites. Covers builds where the constructor itself is inlined or its
+     * shape anchor misses, since the call site still creates the item.
+     */
+    public static synchronized void tagItemInPlace(Object item) {
+        final String id = itemId(item);
+        if (id == null || !isRuleControlled(id)) {
+            return;
+        }
+        final String tag = "  [" + ruleTag(id) + "]";
+        try {
+            final Field label = stringField(item, 1);
+            if (label != null) {
+                label.setAccessible(true);
+                final Object value = label.get(item);
+                if (value instanceof String && !((String) value).endsWith(tag)) {
+                    label.set(item, value + tag);
+                }
+            }
+            final Object icon = itemField(item, Drawable.class);
+            if (icon instanceof Drawable) {
+                ((Drawable) icon).mutate().setAlpha(115);
+            }
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app item in place", ex);
+            return;
+        }
+        if (!itemDiagnosticShown) {
+            itemDiagnosticShown = true;
+            Utils.showToastLong("Rule display D: tagged " + id + tag);
+        }
     }
 
     /** Fades the icon at data level, so grey shows even without the row hook. */

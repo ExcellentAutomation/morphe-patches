@@ -172,3 +172,39 @@ internal object LabeledItemConstructorFingerprint : Fingerprint(
         "Landroid/graphics/drawable/Drawable;",
     ),
 )
+
+/** Call sites constructing a labeled item, primary constructor. */
+internal object LabeledItemConstructionFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            name = "<init>",
+            returnType = "V",
+            parameters = listOf(
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "I",
+                "Landroid/graphics/drawable/Drawable;",
+            ),
+        ),
+    ),
+)
+
+/** Call sites constructing a labeled item, synthetic defaults constructor. */
+internal object LabeledItemDefaultConstructionFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            name = "<init>",
+            returnType = "V",
+            parameters = listOf(
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "I",
+                "Landroid/graphics/drawable/Drawable;",
+                "I",
+                "L",
+            ),
+        ),
+    ),
+)
