@@ -33,8 +33,8 @@ import java.util.Set;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.ComponentInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ComponentInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -138,7 +138,8 @@ final class SplitTunnelingCapabilities {
     }
 
     private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
-            "activity", "android", "app", "application", "com", "google", "gms", "main", "net", "org",
+            "activity", "analytics", "android", "androidx", "app", "application", "com", "crashlytics",
+            "firebase", "google", "gms", "internal", "kotlin", "main", "net", "org",
             "permission", "provider", "receiver", "service"));
 
     static Map<String, Set<SplitTunnelingCategory>> read(PackageManager packageManager,
