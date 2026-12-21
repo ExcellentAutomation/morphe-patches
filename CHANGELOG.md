@@ -1,3 +1,15 @@
+## [1.121.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.4...v1.121.0) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Guard manifest category read for lint ([17748c4](https://github.com/ExcellentAutomation/morphe-patches/commit/17748c477588ddad2d6d2a048c33843c75911719))
+* **Proton VPN:** Shopping variant test packages carry store keyword ([15da89d](https://github.com/ExcellentAutomation/morphe-patches/commit/15da89d39e1246cf918cd06652025eb1795d3c04))
+
+### New Features
+
+* **Proton VPN:** Add five Shopping comparison variants ([c4b4430](https://github.com/ExcellentAutomation/morphe-patches/commit/c4b443001418a7003cb04d443d443ba1c07aabbf))
+* **Proton VPN:** Add System apps category, exclude system from Shopping v3/v5 ([79eae40](https://github.com/ExcellentAutomation/morphe-patches/commit/79eae4042509305451f092936628f61b251e58aa))
+
 ## [1.120.4](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.3...v1.120.4) (2026-12-21)
 
 ### Bug Fixes
