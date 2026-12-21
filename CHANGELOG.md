@@ -1,3 +1,15 @@
+## [1.117.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.116.0...v1.117.0) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Fix custom category validation ([c56f5b5](https://github.com/ExcellentAutomation/morphe-patches/commit/c56f5b53c40eecee864d6996560e4edb3e113648))
+* **Proton VPN:** Include disabled finance SDK components in Banking detection ([5527597](https://github.com/ExcellentAutomation/morphe-patches/commit/55275978c0351837736f404344455454ddbe52e2))
+* **Proton VPN:** Satisfy checkstyle for custom categories ([8f62b89](https://github.com/ExcellentAutomation/morphe-patches/commit/8f62b89281309193f07c3bc460bd1352141db874))
+
+### New Features
+
+* **Proton VPN:** Add custom category word tags ([5db3cfc](https://github.com/ExcellentAutomation/morphe-patches/commit/5db3cfcbf47f3d73e5d69c3e25ad1280dd926a5c))
+
 ## [1.116.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.115.0...v1.116.0) (2026-12-21)
 
 ### New Features
