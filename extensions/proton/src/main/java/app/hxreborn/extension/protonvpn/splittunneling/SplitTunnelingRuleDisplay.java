@@ -21,7 +21,10 @@
 package app.hxreborn.extension.protonvpn.splittunneling;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -113,6 +116,28 @@ public final class SplitTunnelingRuleDisplay {
         }
     }
 
+    /**
+     * Wraps the row action so tapping a rule-controlled app does nothing.
+     * Other rows keep the original action untouched.
+     */
+    public static Object guardRowAction(Object item, Object action) {
+        final String id = itemId(item);
+        if (action == null || id == null || !isRuleControlled(id)) {
+            return action;
+        }
+        try {
+            final Class<?> function = Class.forName("kotlin.jvm.functions.Function0");
+            if (!function.isInstance(action)) {
+                return action;
+            }
+            return Proxy.newProxyInstance(action.getClass().getClassLoader(), new Class<?>[] {function},
+                    (proxy, method, args) -> null);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not guard a rule-controlled app row action", ex);
+            return action;
+        }
+    }
+
     /** Returns a copy of the item with the rule tag appended to its label. */
     public static Object taggedItem(Object item) {
         final String id = itemId(item);
@@ -122,8 +147,8 @@ public final class SplitTunnelingRuleDisplay {
         try {
             final Constructor<?> constructor = item.getClass()
                 .getConstructor(String.class, String.class, int.class, Drawable.class);
-            final Object iconRes = item.getClass().getMethod("getIconRes").invoke(item);
-            final Object iconDrawable = item.getClass().getMethod("getIconDrawable").invoke(item);
+            final Object iconRes = itemField(item, int.class);
+            final Object iconDrawable = itemField(item, Drawable.class);
             return constructor.newInstance(id, itemLabel(item) + "  [" + ruleTag(id) + "]", iconRes, iconDrawable);
         } catch (ReflectiveOperationException ex) {
             Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app row", ex);
@@ -158,17 +183,44 @@ public final class SplitTunnelingRuleDisplay {
         return (label != null) ? label : "";
     }
 
+    // Release builds rename the item getters, so read fields by type and
+    // declaration order: id and label are the two strings, then the icon
+    // resource and drawable the constructor takes.
     private static String itemText(Object item, String getter) {
         if (item == null) {
             return null;
         }
-        try {
-            final Method method = item.getClass().getMethod(getter);
-            final Object value = method.invoke(item);
-            return (value instanceof String) ? (String) value : null;
-        } catch (ReflectiveOperationException ex) {
-            return null;
+        final int index = "getId".equals(getter) ? 0 : 1;
+        int seen = 0;
+        for (Field field : item.getClass().getDeclaredFields()) {
+            if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
+                if (seen == index) {
+                    try {
+                        field.setAccessible(true);
+                        final Object value = field.get(item);
+                        return (value instanceof String) ? (String) value : null;
+                    } catch (ReflectiveOperationException | RuntimeException ex) {
+                        return null;
+                    }
+                }
+                seen++;
+            }
         }
+        return null;
+    }
+
+    private static Object itemField(Object item, Class<?> type) {
+        for (Field field : item.getClass().getDeclaredFields()) {
+            if (field.getType() == type && !Modifier.isStatic(field.getModifiers())) {
+                try {
+                    field.setAccessible(true);
+                    return field.get(item);
+                } catch (ReflectiveOperationException | RuntimeException ex) {
+                    return null;
+                }
+            }
+        }
+        return (type == int.class) ? 0 : null;
     }
 
     private static synchronized Map<String, String> ruleTags() {

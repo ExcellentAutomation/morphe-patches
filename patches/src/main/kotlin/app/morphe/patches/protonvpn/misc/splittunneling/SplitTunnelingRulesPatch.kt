@@ -49,12 +49,11 @@ private const val RULES_ROW_METHOD = "splitTunnelingRulesRow"
 
 // TEMPORARY trial: rule-controlled apps greyed and tagged in Proton's apps list.
 private const val RULE_DISPLAY = "Lapp/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleDisplay;"
-private const val APPS_VIEW_MODEL_CLASS =
-    "Lcom/protonvpn/android/ui/settings/SettingsSplitTunnelAppsViewModel;"
-private const val LABELED_ITEM_ROW_CLASS = "Lcom/protonvpn/android/ui/settings/LabeledItemRowKt;"
+private const val COMPOSE_MODIFIER = "Landroidx/compose/ui/Modifier;"
 private const val DISPLAY_SELECTED = "$RULE_DISPLAY->displaySelected(Ljava/util/Set;)Ljava/util/Set;"
 private const val SAVE_SELECTED = "$RULE_DISPLAY->saveSelected(Ljava/util/List;)Ljava/util/List;"
-private const val GUARD_REMOVE_ITEM = "$RULE_DISPLAY->guardRemoveItem(Ljava/lang/Object;)Ljava/lang/Object;"
+private const val GUARD_ROW_ACTION =
+    "$RULE_DISPLAY->guardRowAction(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val TAGGED_ITEM = "$RULE_DISPLAY->taggedItem(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER =
     "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
@@ -130,70 +129,122 @@ private fun captureSplitTunnelingResultHandler() {
 /**
  * TEMPORARY trial, revert with SplitTunnelingRuleDisplay: rule-controlled apps
  * appear in Proton's Selected list greyed and tagged, and cannot be removed
- * there. Each hook is fail-soft so the rest of the patch still applies.
+ * there. Anchored by fingerprints, not class or method names, because release
+ * builds obfuscate those. Each hook is fail-soft.
  */
 private fun addRuleDisplayTrial() {
+    var viewModelType: String? = null
     try {
-        val viewModel = mutableClassDefBy(APPS_VIEW_MODEL_CLASS)
-
-        val removeApp = viewModel.methods.single { it.name == "removeApp" }
-        removeApp.addInstructions(
-            0,
-            """
-                invoke-static { p1 }, $GUARD_REMOVE_ITEM
-                move-result-object p1
-            """,
-        )
-
-        val valueInSettings = viewModel.methods.single { it.name == "valueInSettings" }
-        val toHashSet = valueInSettings.implementation!!.instructions.withIndex()
-            .single { (_, instruction) -> instruction.getReference<MethodReference>()?.name == "toHashSet" }.index
-        if (valueInSettings.getInstruction(toHashSet + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("No result move after toHashSet in valueInSettings")
+        val stored = splitTunnelAppsStoredFingerprint().match()
+        viewModelType = stored.classDef.type
+        val conversion = stored.instructionMatches.last().index
+        if (stored.method.getInstruction(conversion + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("No result move after the set conversion in ${stored.method}")
         }
-        val stored = valueInSettings.getInstruction<OneRegisterInstruction>(toHashSet + 1).registerA
-        valueInSettings.addInstructions(
-            toHashSet + 2,
+        val set = stored.method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
+        stored.method.addInstructions(
+            conversion + 2,
             """
-                invoke-static { v$stored }, $DISPLAY_SELECTED
-                move-result-object v$stored
-            """,
-        )
-
-        val saveChanges = viewModel.methods.single { it.name == "saveChanges" }
-        val toList = saveChanges.implementation!!.instructions.withIndex()
-            .single { (_, instruction) -> instruction.getReference<MethodReference>()?.name == "toList" }.index
-        if (saveChanges.getInstruction(toList + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("No result move after toList in saveChanges")
-        }
-        val current = saveChanges.getInstruction<OneRegisterInstruction>(toList + 1).registerA
-        saveChanges.addInstructions(
-            toList + 2,
-            """
-                invoke-static { v$current }, $SAVE_SELECTED
-                move-result-object v$current
+                invoke-static { v$set }, $DISPLAY_SELECTED
+                move-result-object v$set
             """,
         )
     } catch (ex: Exception) {
-        logger.warning("Skipped the rule display trial in the apps view model: ${ex.message}")
+        logger.warning("Skipped the rule display trial stored-apps hook: ${ex.message}")
     }
 
+    // Save runs in a coroutine lambda created by the view model's save method,
+    // the one logging the change with the "settings" source string. Strip
+    // rule-only apps from the list that lambda hands to the settings manager.
     try {
-        val row = mutableClassDefBy(LABELED_ITEM_ROW_CLASS).methods.single { it.name == "LabeledItemRow" }
-        if (row.parameterTypes.getOrNull(ROW_MODIFIER_PARAMETER) != "Landroidx/compose/ui/Modifier;") {
-            throw PatchException("LabeledItemRow modifier is not parameter $ROW_MODIFIER_PARAMETER")
+        val viewModel = mutableClassDefBy(viewModelType ?: throw PatchException("No apps view model"))
+        val save = viewModel.methods.single { method ->
+            method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any { instruction ->
+                    instruction.getReference<com.android.tools.smali.dexlib2.iface.reference.StringReference>()
+                        ?.string == "settings"
+                } == true
         }
-        row.addInstructions(
-            0,
-            """
-                invoke-static { p0 }, $TAGGED_ITEM
-                move-result-object p0
-                invoke-static { p0, p$ROW_MODIFIER_PARAMETER }, $ROW_MODIFIER
-                move-result-object p$ROW_MODIFIER_PARAMETER
-            """,
-        )
+        val lambdaTypes = save.implementation!!.instructions.mapNotNull { instruction ->
+            if (instruction.opcode == Opcode.NEW_INSTANCE) {
+                instruction.getReference<TypeReference>()?.type
+            } else {
+                null
+            }
+        }.distinct()
+        var hooked = false
+        lambdaTypes.forEach { lambdaType ->
+            val lambdaClass = try {
+                mutableClassDefBy(lambdaType)
+            } catch (ex: Exception) {
+                logger.warning("Skipped save lambda candidate $lambdaType: ${ex.message}")
+                return@forEach
+            }
+            lambdaClass.methods.forEach { method ->
+                val conversions = method.implementation?.instructions?.withIndex()?.filter { (_, instruction) ->
+                    instruction.getReference<MethodReference>()?.let { reference ->
+                        reference.returnType == "Ljava/util/List;" &&
+                            reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Set;")
+                    } == true
+                }?.map { it.index }.orEmpty()
+                conversions.asReversed().forEach { conversion ->
+                    if (method.getInstruction(conversion + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val list = method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
+                        method.addInstructions(
+                            conversion + 2,
+                            """
+                                invoke-static { v$list }, $SAVE_SELECTED
+                                move-result-object v$list
+                            """,
+                        )
+                        hooked = true
+                    }
+                }
+            }
+        }
+        if (!hooked) throw PatchException("No set-to-list conversion in the save lambda of $viewModelType")
     } catch (ex: Exception) {
-        logger.warning("Skipped the rule display trial in the labeled item row: ${ex.message}")
+        logger.warning("Skipped the rule display trial save hook: ${ex.message}")
+    }
+
+    // The row composable is the static call both action wrappers make with
+    // (item, action, label resource, icon resource, modifier, ...).
+    try {
+        val rowReferences = (LabeledItemRemoveRowFingerprint.matchAll() +
+            LabeledItemAddRowFingerprint.matchAll())
+            .flatMap { match ->
+                match.method.implementation!!.instructions.mapNotNull {
+                    it.getReference<MethodReference>()
+                }
+            }
+            .filter { reference ->
+                val parameters = reference.parameterTypes.map(CharSequence::toString)
+                parameters.size > ROW_MODIFIER_PARAMETER &&
+                    parameters[2] == "I" && parameters[3] == "I" &&
+                    parameters[ROW_MODIFIER_PARAMETER] == COMPOSE_MODIFIER
+            }
+            .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+        if (rowReferences.isEmpty()) throw PatchException("No labeled item row call in the action wrappers")
+        rowReferences.forEach { reference ->
+            val row = mutableClassDefBy(reference.definingClass).methods.single { method ->
+                method.name == reference.name &&
+                    method.parameterTypes.map(CharSequence::toString) ==
+                    reference.parameterTypes.map(CharSequence::toString)
+            }
+            row.addInstructions(
+                0,
+                """
+                    invoke-static { p0, p1 }, $GUARD_ROW_ACTION
+                    move-result-object p1
+                    invoke-static { p0 }, $TAGGED_ITEM
+                    move-result-object p0
+                    invoke-static { p0, p$ROW_MODIFIER_PARAMETER }, $ROW_MODIFIER
+                    move-result-object p$ROW_MODIFIER_PARAMETER
+                """,
+            )
+        }
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial row hook: ${ex.message}")
     }
 }
 

@@ -85,3 +85,40 @@ internal object IncludedAppsRowFingerprint : Fingerprint(
         ),
     ),
 )
+
+// TEMPORARY trial anchors. Release builds obfuscate the apps view model and
+// row composable names, so identify them by what they read and render.
+
+/**
+ * The view model's stored-apps read: included or excluded list converted to a
+ * set. Suspend, so it returns Object and takes the continuation. The TV view
+ * model reads excluded first and never converts to a set.
+ */
+internal fun splitTunnelAppsStoredFingerprint() = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("L"),
+    filters = listOf(
+        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
+        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
+        methodCall(
+            returnType = "Ljava/util/HashSet;",
+            parameters = listOf("Ljava/util/Iterable;"),
+        ),
+    ),
+)
+
+/** Row wrapper rendering the remove action, or its inlined call site. */
+internal object LabeledItemRemoveRowFingerprint : Fingerprint(
+    filters = listOf(
+        resourceField(ResourceType.STRING, "remove"),
+        resourceField(ResourceType.DRAWABLE, "ic_proton_minus_circle_filled"),
+    ),
+)
+
+/** Row wrapper rendering the add action, or its inlined call site. */
+internal object LabeledItemAddRowFingerprint : Fingerprint(
+    filters = listOf(
+        resourceField(ResourceType.STRING, "add"),
+        resourceField(ResourceType.DRAWABLE, "ic_proton_plus_circle"),
+    ),
+)
