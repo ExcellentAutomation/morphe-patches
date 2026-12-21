@@ -208,3 +208,26 @@ internal object LabeledItemDefaultConstructionFingerprint : Fingerprint(
         ),
     ),
 )
+
+/** The labeled item class itself, by its data-class toString. */
+internal object LabeledItemToStringFingerprint : ToStringFingerprint("LabeledItem(id=")
+
+/** View-state content carrying selected and available app lists. */
+internal object SplitTunnelViewStateContentToStringFingerprint :
+    ToStringFingerprint("Content(selectedApps=")
+
+/** System-apps content carrying one app list. */
+internal object SplitTunnelSystemAppsContentToStringFingerprint :
+    ToStringFingerprint("Content(apps=")
+
+/** Construction sites of an exact class, for when its constructor inlines. */
+internal fun constructionSitesFingerprint(type: String) = Fingerprint(
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = type,
+            name = "<init>",
+            returnType = "V",
+        ),
+    ),
+)
