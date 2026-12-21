@@ -26,8 +26,8 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -234,7 +234,7 @@ final class SplitTunnelingRuleEditor {
         this.keywordInput.setTextColor(PatchesTheme.textNorm(this.activity));
         this.keywordInput.setHintTextColor(this.textWeakColor);
         PatchesTheme.tintTextInput(this.keywordInput, this.accentColor);
-        this.keywordInput.setOnClickListener(ignored -> {
+        this.keywordInput.setOnClickListener((ignored) -> {
             this.suggestionsVisible = true;
             refreshSuggestions();
         });
@@ -256,7 +256,7 @@ final class SplitTunnelingRuleEditor {
 
             @Override
             public void afterTextChanged(Editable text) {
-                suggestionsVisible = true;
+                SplitTunnelingRuleEditor.this.suggestionsVisible = true;
                 refreshSuggestions();
             }
 
@@ -304,7 +304,7 @@ final class SplitTunnelingRuleEditor {
         checkBox.setChecked(selected);
         checkBox.setContentDescription(word);
         row.addView(checkBox, wrapContent());
-        final String label = (count == null) ? word : word + SUMMARY_SEPARATOR + appCount(count);
+        final String label = (count != null) ? word + SUMMARY_SEPARATOR + appCount(count) : word;
         row.addView(bodyText(label, PatchesTheme.textNorm(this.activity)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         checkBox.setOnCheckedChangeListener((ignored, isChecked) -> {
@@ -317,7 +317,7 @@ final class SplitTunnelingRuleEditor {
             refreshSuggestions();
             refreshPreview();
         });
-        row.setOnClickListener(ignored -> checkBox.setChecked(!checkBox.isChecked()));
+        row.setOnClickListener((ignored) -> checkBox.setChecked(!checkBox.isChecked()));
         return row;
     }
 
@@ -330,7 +330,7 @@ final class SplitTunnelingRuleEditor {
         for (SplitTunnelingApp app : this.installedApps) {
             for (String word : app.words) {
                 final Integer count = counts.get(word);
-                counts.put(word, (count == null) ? 1 : count + 1);
+                counts.put(word, (count != null) ? count + 1 : 1);
             }
         }
         final List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());

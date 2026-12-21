@@ -121,26 +121,16 @@ final class SplitTunnelingCapabilities {
 
 
 
-    private SplitTunnelingCapabilities() {
-
-    }
-
-    static final class Detection {
-
-        final Map<String, Set<SplitTunnelingCategory>> categories;
-
-        final Map<String, Set<String>> words;
-
-        Detection(Map<String, Set<SplitTunnelingCategory>> categories, Map<String, Set<String>> words) {
-            this.categories = categories;
-            this.words = words;
-        }
-    }
-
     private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
             "activity", "analytics", "android", "androidx", "app", "application", "com", "crashlytics",
             "firebase", "google", "gms", "internal", "kotlin", "main", "net", "org",
             "permission", "provider", "receiver", "service"));
+
+    private SplitTunnelingCapabilities() {
+
+    }
+
+
 
     static Map<String, Set<SplitTunnelingCategory>> read(PackageManager packageManager,
             List<ApplicationInfo> selectableApps) {
@@ -388,4 +378,15 @@ final class SplitTunnelingCapabilities {
         categories.add(category);
     }
 
+    static final class Detection {
+
+        final Map<String, Set<SplitTunnelingCategory>> categories;
+
+        final Map<String, Set<String>> words;
+
+        Detection(Map<String, Set<SplitTunnelingCategory>> categories, Map<String, Set<String>> words) {
+            this.categories = categories;
+            this.words = words;
+        }
+    }
 }
