@@ -56,10 +56,83 @@ public final class SplitTunnelingRuleDisplay {
 
     private static Set<String> originalManual = Collections.emptySet();
 
+    private static Set<String> includedManual = Collections.emptySet();
+
+    private static Set<String> excludedManual = Collections.emptySet();
+
+    private static boolean includedManualKnown;
+
+    private static boolean excludedManualKnown;
+
     private static boolean diagnosticShown;
+
+    private static boolean activityDiagnosticShown;
 
     private SplitTunnelingRuleDisplay() {
 
+    }
+
+    // TEMPORARY diagnostic A: hooked into the apps activity onCreate, whose
+    // class name is retained in the manifest. If this toast does not appear,
+    // the patched bundle is not the one running.
+    public static synchronized void activityOpened(Object activity) {
+        Log.i(VpnSettings.LOG_TAG, "Rule display trial: apps activity opened");
+        if (activityDiagnosticShown) {
+            return;
+        }
+        activityDiagnosticShown = true;
+        Utils.showToastLong("Rule display A: apps list opened");
+    }
+
+    public static synchronized List<String> displayIncludedApps(List<String> stored) {
+        includedManual = new LinkedHashSet<>(stored);
+        includedManualKnown = true;
+        return displayApps(stored);
+    }
+
+    public static synchronized List<String> displayExcludedApps(List<String> stored) {
+        excludedManual = new LinkedHashSet<>(stored);
+        excludedManualKnown = true;
+        return displayApps(stored);
+    }
+
+    private static List<String> displayApps(List<String> stored) {
+        if (!SplitTunnelingRuleSettings.isActive()) {
+            diagnostic(stored.size(), 0, stored.size());
+            return stored;
+        }
+        final Set<String> rulePackages = rulePackages();
+        final List<String> display = new ArrayList<>(stored);
+        for (String packageName : rulePackages) {
+            if (!display.contains(packageName)) {
+                display.add(packageName);
+            }
+        }
+        diagnostic(stored.size(), rulePackages.size(), display.size());
+        return display;
+    }
+
+    public static synchronized List<String> saveIncludedApps(List<String> current) {
+        return includedManualKnown ? saveApps(current, includedManual) : current;
+    }
+
+    public static synchronized List<String> saveExcludedApps(List<String> current) {
+        return excludedManualKnown ? saveApps(current, excludedManual) : current;
+    }
+
+    private static List<String> saveApps(List<String> current, Set<String> manual) {
+        if (!SplitTunnelingRuleSettings.isActive()) {
+            return current;
+        }
+        return saveSelected(current, manual, rulePackages());
+    }
+
+    private static Set<String> rulePackages() {
+        // Union the saved matches as well as the scanned tags, so a scan
+        // that misses or fails cannot hide rule apps from the list.
+        final Set<String> rulePackages = new LinkedHashSet<>(SplitTunnelingRuleSettings.matchedApps());
+        rulePackages.addAll(ruleTags().keySet());
+        return rulePackages;
     }
 
     public static synchronized Set<String> displaySelected(Set<String> stored) {
@@ -69,10 +142,7 @@ public final class SplitTunnelingRuleDisplay {
             return stored;
         }
         originalManual = new LinkedHashSet<>(stored);
-        // Union the saved matches as well as the scanned tags, so a scan
-        // that misses or fails cannot hide rule apps from the list.
-        final Set<String> rulePackages = new LinkedHashSet<>(SplitTunnelingRuleSettings.matchedApps());
-        rulePackages.addAll(ruleTags().keySet());
+        final Set<String> rulePackages = rulePackages();
         final Set<String> display = displaySelected(stored, rulePackages);
         diagnostic(stored.size(), rulePackages.size(), display.size());
         return display;
@@ -86,7 +156,7 @@ public final class SplitTunnelingRuleDisplay {
             return;
         }
         diagnosticShown = true;
-        Utils.showToastLong("Rule display: stored " + stored + ", rule " + rule + ", shown " + display);
+        Utils.showToastLong("Rule display B: stored " + stored + ", rule " + rule + ", shown " + display);
     }
 
     static Set<String> displaySelected(Set<String> stored, Set<String> rulePackages) {
