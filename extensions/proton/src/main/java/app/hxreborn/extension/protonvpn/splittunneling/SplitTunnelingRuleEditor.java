@@ -37,10 +37,12 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -48,7 +50,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -76,7 +77,7 @@ final class SplitTunnelingRuleEditor {
 
     private static final int BODY_TEXT_SP = 14;
 
-    private static final int MAX_SUGGESTIONS = 8;
+    private static final int MAX_SUGGESTIONS = 24;
 
     private static final int MAX_NAMED_RULES = 2;
 
@@ -89,9 +90,9 @@ final class SplitTunnelingRuleEditor {
 
     private final EditText keywordInput;
 
-    private final LinearLayout tagContainer;
+    private final FlowLayout tagContainer;
 
-    private final LinearLayout suggestionContainer;
+    private final FlowLayout suggestionContainer;
 
     private final Set<String> selectedTags = new LinkedHashSet<>(SplitTunnelingRuleSettings.keywords());
 
@@ -121,10 +122,8 @@ final class SplitTunnelingRuleEditor {
         this.accentColor = AccentColor.getAccentColor(PatchesTheme.isDark(PatchesTheme.backgroundSecondary(activity)));
         this.textWeakColor = PatchesTheme.textWeak(activity);
         this.keywordInput = new EditText(activity);
-        this.tagContainer = new LinearLayout(activity);
-        this.tagContainer.setOrientation(LinearLayout.VERTICAL);
-        this.suggestionContainer = new LinearLayout(activity);
-        this.suggestionContainer.setOrientation(LinearLayout.VERTICAL);
+        this.tagContainer = new FlowLayout(activity);
+        this.suggestionContainer = new FlowLayout(activity);
         this.matchSummary = bodyText("", this.textWeakColor);
         this.viewAppsButton = PatchesDialog.configureActionButton(activity,
                 PatchesDialog.createTextView(activity, "View apps", BODY_TEXT_SP, this.accentColor),
@@ -225,6 +224,8 @@ final class SplitTunnelingRuleEditor {
         final LinearLayout.LayoutParams labelParams = matchWidth();
         labelParams.topMargin = dp(SECTION_SPACING_DP);
         section.addView(bodyText("Custom category", this.textWeakColor), labelParams);
+        section.addView(bodyText("Tap a word to preview its apps. Tap + to add it, x to remove it.",
+                this.textWeakColor), matchWidth());
 
         this.keywordInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         this.keywordInput.setSingleLine(true);
@@ -268,7 +269,7 @@ final class SplitTunnelingRuleEditor {
     private void refreshTags() {
         this.tagContainer.removeAllViews();
         for (String tag : this.selectedTags) {
-            this.tagContainer.addView(tagRow(tag, null, true), matchWidth());
+            this.tagContainer.addView(tagChip(tag, null, true));
         }
     }
 
@@ -284,7 +285,7 @@ final class SplitTunnelingRuleEditor {
             if (this.selectedTags.contains(word) || (!query.isEmpty() && !word.contains(query))) {
                 continue;
             }
-            this.suggestionContainer.addView(tagRow(word, entry.getValue(), false), matchWidth());
+            this.suggestionContainer.addView(tagChip(word, entry.getValue(), false));
             shown++;
             if (shown >= MAX_SUGGESTIONS) {
                 break;
@@ -295,30 +296,50 @@ final class SplitTunnelingRuleEditor {
         }
     }
 
-    private LinearLayout tagRow(String word, Integer count, boolean selected) {
-        final LinearLayout row = new LinearLayout(this.activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(TOUCH_TARGET_DP));
-        final CheckBox checkBox = new CheckBox(this.activity);
-        checkBox.setChecked(selected);
-        checkBox.setContentDescription(word);
-        row.addView(checkBox, wrapContent());
-        final String label = (count != null) ? word + SUMMARY_SEPARATOR + appCount(count) : word;
-        row.addView(bodyText(label, PatchesTheme.textNorm(this.activity)),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        checkBox.setOnCheckedChangeListener((ignored, isChecked) -> {
-            if (isChecked) {
-                this.selectedTags.add(word);
-            } else {
+    private LinearLayout tagChip(String word, Integer count, boolean selected) {
+        final LinearLayout chip = new LinearLayout(this.activity);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setMinimumHeight(dp(TOUCH_TARGET_DP));
+        chip.setPadding(dp(12), 0, dp(4), 0);
+        final GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dp(TOUCH_TARGET_DP / 2));
+        background.setColor(PatchesTheme.backgroundSecondary(this.activity));
+        background.setStroke(dp(1), selected ? this.accentColor : this.textWeakColor);
+        chip.setBackground(background);
+        final String label = (count != null) ? word + SUMMARY_SEPARATOR + count : word;
+        chip.addView(bodyText(label, PatchesTheme.textNorm(this.activity)), wrapContent());
+        final TextView action = bodyText(selected ? "\u00d7" : "+", this.accentColor);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        action.setGravity(Gravity.CENTER);
+        action.setMinimumWidth(dp(TOUCH_TARGET_DP));
+        action.setMinimumHeight(dp(TOUCH_TARGET_DP));
+        action.setContentDescription(word);
+        chip.addView(action, wrapContent());
+        chip.setOnClickListener((ignored) -> showWordApps(word));
+        action.setOnClickListener((ignored) -> {
+            if (selected) {
                 this.selectedTags.remove(word);
+            } else {
+                this.selectedTags.add(word);
             }
             refreshTags();
             refreshSuggestions();
             refreshPreview();
         });
-        row.setOnClickListener((ignored) -> checkBox.setChecked(!checkBox.isChecked()));
-        return row;
+        final LinearLayout.LayoutParams params = wrapContent();
+        params.setMargins(0, dp(4), dp(8), dp(4));
+        chip.setLayoutParams(params);
+        return chip;
+    }
+
+    private void showWordApps(String word) {
+        if (this.installedApps == null) {
+            return;
+        }
+        final List<SplitTunnelingApp> apps = new SplitTunnelingRuleMatcher(EnumSet.noneOf(
+                SplitTunnelingCategory.class), Collections.singletonList(word)).select(this.installedApps);
+        SplitTunnelingAppList.show(this.activity, word, apps);
     }
 
     private void computeWordCounts() {
@@ -513,6 +534,83 @@ final class SplitTunnelingRuleEditor {
 
     private static LinearLayout.LayoutParams matchWidth() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static final class FlowLayout extends ViewGroup {
+
+        FlowLayout(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            final int width = MeasureSpec.getSize(widthMeasureSpec);
+            int x = 0;
+            int y = 0;
+            int rowHeight = 0;
+            for (int index = 0; index < getChildCount(); index++) {
+                final View child = getChildAt(index);
+                if (child.getVisibility() == GONE) {
+                    continue;
+                }
+                measureChild(child, widthMeasureSpec, heightMeasureSpec);
+                final MarginLayoutParams params = (MarginLayoutParams) child.getLayoutParams();
+                final int childWidth = child.getMeasuredWidth() + params.leftMargin + params.rightMargin;
+                final int childHeight = child.getMeasuredHeight() + params.topMargin + params.bottomMargin;
+                if (x > 0 && x + childWidth > width) {
+                    x = 0;
+                    y += rowHeight;
+                    rowHeight = 0;
+                }
+                x += childWidth;
+                rowHeight = Math.max(rowHeight, childHeight);
+            }
+            setMeasuredDimension(width, resolveSize(y + rowHeight, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            final int width = right - left;
+            int x = 0;
+            int y = 0;
+            int rowHeight = 0;
+            for (int index = 0; index < getChildCount(); index++) {
+                final View child = getChildAt(index);
+                if (child.getVisibility() == GONE) {
+                    continue;
+                }
+                final MarginLayoutParams params = (MarginLayoutParams) child.getLayoutParams();
+                final int childWidth = child.getMeasuredWidth() + params.leftMargin + params.rightMargin;
+                final int childHeight = child.getMeasuredHeight() + params.topMargin + params.bottomMargin;
+                if (x > 0 && x + childWidth > width) {
+                    x = 0;
+                    y += rowHeight;
+                    rowHeight = 0;
+                }
+                final int childLeft = x + params.leftMargin;
+                final int childTop = y + params.topMargin;
+                child.layout(childLeft, childTop, childLeft + child.getMeasuredWidth(),
+                        childTop + child.getMeasuredHeight());
+                x += childWidth;
+                rowHeight = Math.max(rowHeight, childHeight);
+            }
+        }
+
+        @Override
+        protected LayoutParams generateDefaultLayoutParams() {
+            return new MarginLayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        }
+
+        @Override
+        public LayoutParams generateLayoutParams(AttributeSet attrs) {
+            return new MarginLayoutParams(getContext(), attrs);
+        }
+
+        @Override
+        protected LayoutParams generateLayoutParams(LayoutParams params) {
+            return new MarginLayoutParams(params);
+        }
+
     }
 
 }
