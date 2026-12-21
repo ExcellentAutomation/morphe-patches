@@ -1,3 +1,9 @@
+## [1.118.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.1...v1.118.2) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Release temp rule display trial ([17903ee](https://github.com/ExcellentAutomation/morphe-patches/commit/17903eea27ad999d032cca057657353af44880a1))
+
 ## [1.118.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.0...v1.118.1) (2026-12-21)
 
 ### Bug Fixes
