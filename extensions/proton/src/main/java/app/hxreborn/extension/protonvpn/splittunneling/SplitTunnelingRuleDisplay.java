@@ -70,6 +70,8 @@ public final class SplitTunnelingRuleDisplay {
 
     private static boolean rowDiagnosticShown;
 
+    private static boolean itemDiagnosticShown;
+
     private SplitTunnelingRuleDisplay() {
 
     }
@@ -205,6 +207,38 @@ public final class SplitTunnelingRuleDisplay {
         }
         rowDiagnosticShown = true;
         Utils.showToastLong("Rule display C: rule row " + packageName);
+    }
+
+    /**
+     * Data-level tag, hooked into the labeled item constructor: the label
+     * itself carries the tag, so it shows even if the row composable hook
+     * misses. Toast D is long and once per process, unmissable.
+     */
+    public static synchronized String taggedLabel(String id, String label) {
+        if (label == null || !isRuleControlled(id)) {
+            return label;
+        }
+        final String tag = "  [" + ruleTag(id) + "]";
+        if (!itemDiagnosticShown) {
+            itemDiagnosticShown = true;
+            Utils.showToastLong("Rule display D: tagged " + id + tag);
+        }
+        return label.endsWith(tag) ? label : label + tag;
+    }
+
+    /** Fades the icon at data level, so grey shows even without the row hook. */
+    public static Object greyIcon(String id, Object icon) {
+        if (icon == null || !isRuleControlled(id)) {
+            return icon;
+        }
+        try {
+            final Drawable faded = ((Drawable) icon).mutate();
+            faded.setAlpha(115);
+            return faded;
+        } catch (RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not fade a rule-controlled app icon", ex);
+            return icon;
+        }
     }
 
     /** Returns the item unchanged, or a dummy with an empty id so removal is a no-op. */

@@ -154,3 +154,21 @@ internal object LabeledItemRowFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf(string("Icon drawable type:", StringComparisonType.STARTS_WITH)),
 )
+
+/**
+ * The labeled item data class constructor, by shape: id, label, icon
+ * resource, icon drawable. Tagging here is data-level, so the tag and faded
+ * icon show even if the row composable is inlined or its log string is
+ * stripped. Other classes with the same constructor shape are harmless:
+ * the extension only tags ids that are rule-controlled packages.
+ */
+internal object LabeledItemConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "I",
+        "Landroid/graphics/drawable/Drawable;",
+    ),
+)

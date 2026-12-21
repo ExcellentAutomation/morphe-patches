@@ -348,6 +348,22 @@ public final class SplitTunnelingCapabilitiesTest {
         assertNull(detected.get(PLAIN_APP));
     }
 
+
+    private void installCheckoutSdkApp(String packageName, String... activityNames) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.activities = new android.content.pm.ActivityInfo[activityNames.length];
+        for (int index = 0; index < activityNames.length; index++) {
+            final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+            activity.packageName = packageName;
+            activity.name = activityNames[index];
+            info.activities[index] = activity;
+        }
+        this.packages.installPackage(info);
+    }
+
     @Test
     public void detectsAShoppingAppByCheckoutFlagOnly() {
         installCheckoutAppWithPermissions(SHOP_APP);
@@ -359,6 +375,54 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
         assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void shoppingNeedsAnyCheckoutAndAKeyword() {
+        // Any checkout SDK counts, not only Google Pay, with a keyword.
+        installCheckoutSdkApp("com.example.foodeats", "com.stripe.android.PaymentSheetActivity");
+        installCheckoutSdkApp("com.example.grocerystore", "com.example.CheckoutActivity");
+        // Checkout without a shopping keyword does not count.
+        installCheckoutSdkApp(PLAIN_APP, "com.stripe.android.PaymentSheetActivity");
+        // A shopping keyword without any checkout does not count.
+        install("com.example.shoponly");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.foodeats"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.grocerystore"));
+        assertNull(detected.get(PLAIN_APP));
+        assertNull(detected.get("com.example.shoponly"));
+    }
+
+    @Test
+    public void shoppingCapturesAmazonWalmartAndTarget() {
+        install("com.amazon.mShop.android.shopping");
+        install("com.walmart.android");
+        install("com.target.ui");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING),
+                detected.get("com.amazon.mShop.android.shopping"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.walmart.android"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.target.ui"));
+    }
+
+    @Test
+    public void shoppingExcludesBankingApps() {
+        installCheckoutSdkApp("com.example.shopbank", "com.miteksystems.misnap.workflow.MiSnapWorkflowActivity",
+                "com.stripe.android.PaymentSheetActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.shopbank"));
     }
 
     @Test
