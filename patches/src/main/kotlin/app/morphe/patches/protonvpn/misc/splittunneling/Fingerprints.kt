@@ -12,11 +12,8 @@ package app.morphe.patches.protonvpn.misc.splittunneling
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.string
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.protonvpn.misc.anchors.ToStringFingerprint
 import app.morphe.patches.protonvpn.misc.anchors.propertyRead
@@ -89,145 +86,6 @@ internal object IncludedAppsRowFingerprint : Fingerprint(
             returnType = "V",
             parameters = listOf("L", "I", "Ljava/lang/String;", "L", "L", "Z", "Z", "Z", "L", "L", "I", "I"),
             location = MatchAfterWithin(SETTINGS_ITEM_CALL_DISTANCE),
-        ),
-    ),
-)
-
-// TEMPORARY trial anchors. Release builds obfuscate the apps view model and
-// row composable names, so identify them by what they read and render.
-
-/**
- * The view model's stored-apps read: included or excluded list converted to a
- * set. Suspend, so it returns Object and takes the continuation. The TV view
- * model reads excluded first and never converts to a set.
- */
-internal fun splitTunnelAppsStoredFingerprint() = Fingerprint(
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("L"),
-    filters = listOf(
-        // R8 inlines the trivial included/excluded getters to field reads in
-        // release builds, so accept either form. The set conversion may also
-        // be inlined to a HashSet constructor or a plain toSet call.
-        propertyRead(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
-        propertyRead(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
-        anyInstruction(
-            methodCall(
-                returnType = "Ljava/util/HashSet;",
-                parameters = listOf("Ljava/util/Iterable;"),
-            ),
-            methodCall(
-                returnType = "Ljava/util/Set;",
-                parameters = listOf("Ljava/util/Iterable;"),
-            ),
-            methodCall(
-                definingClass = "Ljava/util/HashSet;",
-                name = "<init>",
-                returnType = "V",
-                parameters = listOf("Ljava/util/Collection;"),
-            ),
-        ),
-    ),
-)
-
-/** Row wrapper rendering the remove action, or its inlined call site. */
-internal object LabeledItemRemoveRowFingerprint : Fingerprint(
-    filters = listOf(
-        resourceField(ResourceType.STRING, "remove"),
-        resourceField(ResourceType.DRAWABLE, "ic_proton_minus_circle_filled"),
-    ),
-)
-
-/** Row wrapper rendering the add action, or its inlined call site. */
-internal object LabeledItemAddRowFingerprint : Fingerprint(
-    filters = listOf(
-        resourceField(ResourceType.STRING, "add"),
-        resourceField(ResourceType.DRAWABLE, "ic_proton_plus_circle"),
-    ),
-)
-
-/**
- * The row composable itself, by the log line only it contains. The action
- * wrappers may inline into the lazy list or lose their resource constants,
- * but this string stays in the row body however it is reached.
- */
-internal object LabeledItemRowFingerprint : Fingerprint(
-    returnType = "V",
-    strings = listOf(string("Icon drawable type:", StringComparisonType.STARTS_WITH)),
-)
-
-/**
- * The labeled item data class constructor, by shape: id, label, icon
- * resource, icon drawable. Tagging here is data-level, so the tag and faded
- * icon show even if the row composable is inlined or its log string is
- * stripped. Other classes with the same constructor shape are harmless:
- * the extension only tags ids that are rule-controlled packages.
- */
-internal object LabeledItemConstructorFingerprint : Fingerprint(
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "I",
-        "Landroid/graphics/drawable/Drawable;",
-    ),
-)
-
-/** Call sites constructing a labeled item, primary constructor. */
-internal object LabeledItemConstructionFingerprint : Fingerprint(
-    filters = listOf(
-        methodCall(
-            opcode = Opcode.INVOKE_DIRECT,
-            name = "<init>",
-            returnType = "V",
-            parameters = listOf(
-                "Ljava/lang/String;",
-                "Ljava/lang/String;",
-                "I",
-                "Landroid/graphics/drawable/Drawable;",
-            ),
-        ),
-    ),
-)
-
-/** Call sites constructing a labeled item, synthetic defaults constructor. */
-internal object LabeledItemDefaultConstructionFingerprint : Fingerprint(
-    filters = listOf(
-        methodCall(
-            opcode = Opcode.INVOKE_DIRECT,
-            name = "<init>",
-            returnType = "V",
-            parameters = listOf(
-                "Ljava/lang/String;",
-                "Ljava/lang/String;",
-                "I",
-                "Landroid/graphics/drawable/Drawable;",
-                "I",
-                "L",
-            ),
-        ),
-    ),
-)
-
-/** The labeled item class itself, by its data-class toString. */
-internal object LabeledItemToStringFingerprint : ToStringFingerprint("LabeledItem(id=")
-
-/** View-state content carrying selected and available app lists. */
-internal object SplitTunnelViewStateContentToStringFingerprint :
-    ToStringFingerprint("Content(selectedApps=")
-
-/** System-apps content carrying one app list. */
-internal object SplitTunnelSystemAppsContentToStringFingerprint :
-    ToStringFingerprint("Content(apps=")
-
-/** Construction sites of an exact class, for when its constructor inlines. */
-internal fun constructionSitesFingerprint(type: String) = Fingerprint(
-    filters = listOf(
-        methodCall(
-            opcode = Opcode.INVOKE_DIRECT,
-            definingClass = type,
-            name = "<init>",
-            returnType = "V",
         ),
     ),
 )
