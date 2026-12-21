@@ -26,6 +26,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -124,9 +125,30 @@ final class SplitTunnelingCapabilities {
 
     }
 
+    static final class Detection {
+
+        final Map<String, Set<SplitTunnelingCategory>> categories;
+
+        final Map<String, Set<String>> words;
+
+        Detection(Map<String, Set<SplitTunnelingCategory>> categories, Map<String, Set<String>> words) {
+            this.categories = categories;
+            this.words = words;
+        }
+    }
+
+    private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
+            "activity", "android", "app", "application", "com", "google", "gms", "main", "net", "org",
+            "permission", "provider", "receiver", "service"));
+
     static Map<String, Set<SplitTunnelingCategory>> read(PackageManager packageManager,
             List<ApplicationInfo> selectableApps) {
+        return readDetection(packageManager, selectableApps).categories;
+    }
+
+    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
+        final Map<String, Set<String>> words = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
         markOpeners(detected, packageManager, SplitTunnelingCategory.EMAIL,
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(EMAIL_PROBE_URL)),
@@ -140,9 +162,22 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthAndVideoApps(detected, packageManager, selectableApps);
+        markHealthAndVideoApps(detected, words, packageManager, selectableApps);
         markShoppingApps(detected, selectableApps);
-        return detected;
+        return new Detection(detected, words);
+    }
+
+    static void addWords(Set<String> words, String text) {
+        if (text == null) {
+            return;
+        }
+        final String spaced = text.replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ")
+                .replaceAll("(?<=[A-Z])(?=[A-Z][a-z])", " ");
+        for (String word : spaced.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
+            if (word.length() >= 3 && !STOP_WORDS.contains(word)) {
+                words.add(word);
+            }
+        }
     }
 
     static boolean registersPaymentGroup(XmlPullParser parser) throws XmlPullParserException, IOException {
@@ -218,7 +253,8 @@ final class SplitTunnelingCapabilities {
     }
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
-            PackageManager packageManager, List<ApplicationInfo> selectableApps) {
+            Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
+            List<ApplicationInfo> selectableApps) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -241,8 +277,37 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
+                wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
+            }
+        }
+    }
+
+    private static Set<String> wordsOf(ApplicationInfo info, PackageInfo packageInfo) {
+        final Set<String> words = new HashSet<>();
+        addWords(words, info.packageName);
+        if (info.metaData != null) {
+            for (String key : info.metaData.keySet()) {
+                addWords(words, key);
+            }
+        }
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                addWords(words, permission);
+            }
+        }
+        addComponentWords(words, packageInfo.activities);
+        addComponentWords(words, packageInfo.services);
+        addComponentWords(words, packageInfo.receivers);
+        addComponentWords(words, packageInfo.providers);
+        return words;
+    }
+
+    private static void addComponentWords(Set<String> words, ComponentInfo[] components) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                addWords(words, component.name);
             }
         }
     }
