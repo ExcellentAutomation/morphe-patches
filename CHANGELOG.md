@@ -1,3 +1,12 @@
+## [1.120.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.2...v1.120.3) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Tag rule apps at view-state lists ([e18db7d](https://github.com/ExcellentAutomation/morphe-patches/commit/e18db7d11856413e84c9c703a868886983a3e658))
+* **Proton VPN:** Tag rule apps at view-state lists ([d6ea68a](https://github.com/ExcellentAutomation/morphe-patches/commit/d6ea68a461993b4fdb20c16f116dcf51be367d54))
+* **Proton VPN:** Tag rule apps at view-state lists ([36ccf2b](https://github.com/ExcellentAutomation/morphe-patches/commit/36ccf2b316b2756bd3755e8c96ca67a4abcf1fdd))
+* **Proton VPN:** Tag rule apps at view-state lists ([0771f85](https://github.com/ExcellentAutomation/morphe-patches/commit/0771f85c984f4982689ba79680db13f1b3f29e12))
+
 ## [1.120.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.1...v1.120.2) (2026-12-21)
 
 ### Bug Fixes
