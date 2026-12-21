@@ -419,7 +419,26 @@ private fun addRuleDisplayTrial() {
                     listOf("Ljava/lang/String;", "Ljava/lang/String;")
             }.forEach { constructor ->
                 val parameters = constructor.parameterTypes.map(CharSequence::toString)
+                val grey = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
+                    """
+                    invoke-static { p1, p4 }, $GREY_ICON
+                    move-result-object p4
+                    check-cast p4, Landroid/graphics/drawable/Drawable;
+                    """
+                } else {
+                    ""
+                }
+                constructor.addInstructions(
+                    0,
+                    """
+                    invoke-static { p1, p2 }, $TAGGED_LABEL
+                    move-result-object p2
+                    $grey
+                    """,
+                )
+                logger.info("Rule display trial item constructor hook in $type $parameters")
             }
+        }
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial item constructor hook: ${ex.message}")
     }
