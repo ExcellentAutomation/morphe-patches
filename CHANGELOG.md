@@ -1,3 +1,9 @@
+## [1.120.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.1...v1.120.2) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Remove Play Billing from Shopping signals ([51d748d](https://github.com/ExcellentAutomation/morphe-patches/commit/51d748d7304958e123a8287f44c34d5103dbe75e))
+
 ## [1.120.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.0...v1.120.1) (2026-12-21)
 
 ### Bug Fixes
