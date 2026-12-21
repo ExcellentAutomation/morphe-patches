@@ -35,6 +35,8 @@ import java.util.Map;
 import java.util.Set;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import app.morphe.extension.shared.Utils;
@@ -72,6 +74,18 @@ public final class SplitTunnelingRuleDisplay {
 
     private static boolean itemDiagnosticShown;
 
+    private static boolean failureDiagnosticShown;
+
+    private static int constructorCalls;
+
+    private static int siteCalls;
+
+    private static int listCalls;
+
+    private static int rowCalls;
+
+    private static final Set<String> taggedIds = new LinkedHashSet<>();
+
     private SplitTunnelingRuleDisplay() {
 
     }
@@ -87,6 +101,21 @@ public final class SplitTunnelingRuleDisplay {
         activityDiagnosticShown = true;
         final int rule = SplitTunnelingRuleSettings.isActive() ? rulePackages().size() : 0;
         Utils.showToastLong("Rule display A: apps list opened, rule " + rule);
+        // TEMPORARY diagnostic E: if nothing was tagged a few seconds after
+        // the list opened, say which hooks ran at all. Zero everywhere means
+        // the item/state/row anchors all missed (inlined or stripped); list
+        // calls with no tags means the items reaching the list are not the
+        // shape or ids expected.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            synchronized (SplitTunnelingRuleDisplay.class) {
+                if (failureDiagnosticShown || !taggedIds.isEmpty()) {
+                    return;
+                }
+                failureDiagnosticShown = true;
+                Utils.showToastLong("Rule display E: tagged 0, constructor " + constructorCalls
+                        + ", site " + siteCalls + ", list " + listCalls + ", row " + rowCalls);
+            }
+        }, 4000);
     }
 
     public static synchronized List<String> displayIncludedApps(List<String> stored) {
@@ -216,13 +245,15 @@ public final class SplitTunnelingRuleDisplay {
      * misses. Toast D is long and once per process, unmissable.
      */
     public static synchronized String taggedLabel(String id, String label) {
+        constructorCalls++;
         if (label == null || !isRuleControlled(id)) {
             return label;
         }
         final String tag = "  [" + ruleTag(id) + "]";
+        taggedIds.add(id);
         if (!itemDiagnosticShown) {
             itemDiagnosticShown = true;
-            Utils.showToastLong("Rule display D: tagged " + id + tag);
+            Utils.showToastLong("Rule display D: tagged " + taggedIds.size() + " items, first " + id + tag);
         }
         return label.endsWith(tag) ? label : label + tag;
     }
@@ -233,6 +264,7 @@ public final class SplitTunnelingRuleDisplay {
      * shape anchor misses, since the call site still creates the item.
      */
     public static synchronized void tagItemInPlace(Object item) {
+        siteCalls++;
         final String id = itemId(item);
         if (id == null || !isRuleControlled(id)) {
             return;
@@ -255,10 +287,101 @@ public final class SplitTunnelingRuleDisplay {
             Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app item in place", ex);
             return;
         }
+        taggedIds.add(id);
         if (!itemDiagnosticShown) {
             itemDiagnosticShown = true;
-            Utils.showToastLong("Rule display D: tagged " + id + tag);
+            Utils.showToastLong("Rule display D: tagged " + taggedIds.size() + " items, first " + id + tag);
         }
+    }
+
+    /**
+     * Tags every rule-controlled item in a list in place. Hooked at the
+     * view-state constructors and at list-returning load methods, the last
+     * points before rendering: if the item constructor and row composable
+     * were inlined away, the state lists still carry the actual items the
+     * lazy list renders. Returns how many items were mutated.
+     */
+    public static synchronized int tagItemsInList(Object list) {
+        listCalls++;
+        if (!(list instanceof List) || !SplitTunnelingRuleSettings.isActive()) {
+            return 0;
+        }
+        int mutated = 0;
+        String first = null;
+        for (Object item : (List<?>) list) {
+            if (item == null || !hasItemShape(item)) {
+                continue;
+            }
+            final String id = itemId(item);
+            if (id == null || !isRuleControlled(id)) {
+                continue;
+            }
+            final String tag = "  [" + ruleTag(id) + "]";
+            try {
+                final Field label = stringField(item, 1);
+                boolean changed = false;
+                if (label != null) {
+                    label.setAccessible(true);
+                    final Object value = label.get(item);
+                    if (value instanceof String && !((String) value).endsWith(tag)) {
+                        label.set(item, value + tag);
+                        changed = true;
+                    }
+                }
+                final Object icon = itemField(item, Drawable.class);
+                if (icon instanceof Drawable) {
+                    ((Drawable) icon).mutate().setAlpha(115);
+                    changed = true;
+                }
+                if (changed) {
+                    mutated++;
+                    taggedIds.add(id);
+                    if (first == null) {
+                        first = id;
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled item in a list", ex);
+            }
+        }
+        if (mutated > 0 && !itemDiagnosticShown) {
+            itemDiagnosticShown = true;
+            Utils.showToastLong("Rule display D: tagged " + mutated + " items in list, first " + first);
+        }
+        Log.i(VpnSettings.LOG_TAG, "Rule display trial: list tag mutated=" + mutated
+                + " taggedTotal=" + taggedIds.size());
+        return mutated;
+    }
+
+    // The labeled item shape: id and label strings, icon resource, icon
+    // drawable. Other list element types reaching a broad hook are skipped.
+    private static boolean hasItemShape(Object item) {
+        int strings = 0;
+        boolean hasInt = false;
+        boolean hasDrawable = false;
+        for (Field field : item.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            if (field.getType() == String.class) {
+                strings++;
+            } else if (field.getType() == int.class) {
+                hasInt = true;
+            } else if (field.getType() == Drawable.class) {
+                hasDrawable = true;
+            }
+        }
+        return strings == 2 && hasInt && hasDrawable;
+    }
+
+    /** True when the item is rule-controlled, so add/remove must do nothing. */
+    public static synchronized boolean shouldBlockItemAction(Object item) {
+        final String id = itemId(item);
+        final boolean block = id != null && isRuleControlled(id);
+        if (block) {
+            rowDiagnostic(id);
+        }
+        return block;
     }
 
     /** Fades the icon at data level, so grey shows even without the row hook. */
@@ -316,7 +439,8 @@ public final class SplitTunnelingRuleDisplay {
     }
 
     /** Returns a copy of the item with the rule tag appended to its label. */
-    public static Object taggedItem(Object item) {
+    public static synchronized Object taggedItem(Object item) {
+        rowCalls++;
         final String id = itemId(item);
         if (id == null || !isRuleControlled(id)) {
             return item;
@@ -330,7 +454,9 @@ public final class SplitTunnelingRuleDisplay {
             constructor.setAccessible(true);
             final Object iconRes = itemField(item, int.class);
             final Object iconDrawable = itemField(item, Drawable.class);
-            return constructor.newInstance(id, taggedLabel, iconRes, iconDrawable);
+            final Object copy = constructor.newInstance(id, taggedLabel, iconRes, iconDrawable);
+            taggedIds.add(id);
+            return copy;
         } catch (ReflectiveOperationException | RuntimeException ex) {
             Log.w(VpnSettings.LOG_TAG, "Could not copy a rule-controlled app row, tagging in place", ex);
         }

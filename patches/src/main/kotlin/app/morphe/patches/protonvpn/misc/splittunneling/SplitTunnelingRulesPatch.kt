@@ -62,6 +62,9 @@ private const val TAGGED_LABEL =
 private const val GREY_ICON =
     "$RULE_DISPLAY->greyIcon(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val TAG_ITEM_IN_PLACE = "$RULE_DISPLAY->tagItemInPlace(Ljava/lang/Object;)V"
+private const val TAG_ITEMS_IN_LIST = "$RULE_DISPLAY->tagItemsInList(Ljava/lang/Object;)I"
+private const val SHOULD_BLOCK_ITEM_ACTION =
+    "$RULE_DISPLAY->shouldBlockItemAction(Ljava/lang/Object;)Z"
 private const val ROW_MODIFIER =
     "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER_PARAMETER = 4
@@ -416,26 +419,7 @@ private fun addRuleDisplayTrial() {
                     listOf("Ljava/lang/String;", "Ljava/lang/String;")
             }.forEach { constructor ->
                 val parameters = constructor.parameterTypes.map(CharSequence::toString)
-                val grey = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
-                    """
-                    invoke-static { p1, p4 }, $GREY_ICON
-                    move-result-object p4
-                    check-cast p4, Landroid/graphics/drawable/Drawable;
-                    """
-                } else {
-                    ""
-                }
-                constructor.addInstructions(
-                    0,
-                    """
-                    invoke-static { p1, p2 }, $TAGGED_LABEL
-                    move-result-object p2
-                    $grey
-                    """,
-                )
-                logger.info("Rule display trial item constructor hook in $type $parameters")
             }
-        }
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial item constructor hook: ${ex.message}")
     }
@@ -483,6 +467,168 @@ private fun addRuleDisplayTrial() {
         if (sites == 0) throw PatchException("No labeled item construction site matched")
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial construction site hook: ${ex.message}")
+    }
+}
+
+    // State-level tag: the view-state content lists are the exact items the
+    // lazy list renders. Tagging them at state construction survives the
+    // item constructor and row composable being inlined away, which is how
+    // v1.120.2 showed rule apps selected but untagged. Construction sites
+    // of the exact state classes are hooked too, in case those constructors
+    // inline into the combine lambda instead.
+    try {
+        var stateHooks = 0
+        listOf(
+            SplitTunnelViewStateContentToStringFingerprint to 2,
+            SplitTunnelSystemAppsContentToStringFingerprint to 1,
+        ).forEach { (fingerprint, listParameters) ->
+            val type = fingerprint.originalClassDef.type
+            mutableClassDefBy(type).methods.filter { method ->
+                method.name == "<init>" &&
+                    method.parameterTypes.map(CharSequence::toString)
+                        .take(listParameters).all { it == "Ljava/util/List;" }
+            }.forEach { constructor ->
+                val calls = (1..listParameters).joinToString("\n") { parameter ->
+                    "invoke-static { p$parameter }, $TAG_ITEMS_IN_LIST"
+                }
+                constructor.addInstructions(0, calls)
+                stateHooks++
+                logger.info("Rule display trial state constructor hook in $type")
+            }
+            constructionSitesFingerprint(type).matchAll()
+                .distinctBy { "${it.classDef.type}->${it.method.name}${it.method.parameterTypes}" }
+                .forEach { match ->
+                    val calls = match.method.implementation!!.instructions.withIndex()
+                        .filter { (_, instruction) ->
+                            val reference = instruction.getReference<MethodReference>()
+                            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                                reference?.definingClass == type && reference.name == "<init>"
+                        }
+                    calls.asReversed().forEach { (call, instruction) ->
+                        val registers = when (instruction) {
+                            is FiveRegisterInstruction -> listOf(
+                                instruction.registerC, instruction.registerD, instruction.registerE,
+                                instruction.registerF, instruction.registerG,
+                            )
+                            is RegisterRangeInstruction ->
+                                (0 until instruction.registerCount)
+                                    .map { instruction.startRegister + it }
+                            else -> return@forEach
+                        }
+                        // Receiver first, then the list arguments.
+                        val tagCalls = registers.drop(1).take(listParameters)
+                            .joinToString("\n") { register ->
+                                "invoke-static { v$register }, $TAG_ITEMS_IN_LIST"
+                            }
+                        if (tagCalls.isNotEmpty()) {
+                            match.method.addInstructions(call, tagCalls)
+                            stateHooks++
+                        }
+                    }
+                }
+        }
+        if (stateHooks == 0) throw PatchException("No view-state content hook matched")
+        logger.info("Rule display trial state hooks: $stateHooks")
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial state hooks: ${ex.message}")
+    }
+
+    // Exact labeled item class: every constructor and copy variant, plus
+    // list returns of methods constructing it (the loadApps path), plus the
+    // view model add/remove guard so minus does nothing even if the row
+    // hook misses.
+    try {
+        val itemType = LabeledItemToStringFingerprint.originalClassDef.type
+        mutableClassDefBy(itemType).methods.filter { method ->
+            method.parameterTypes.map(CharSequence::toString).take(2) ==
+                listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+                (method.name == "<init>" || method.returnType == itemType)
+        }.forEach { method ->
+            val parameters = method.parameterTypes.map(CharSequence::toString)
+            val grey = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
+                """
+                invoke-static { p1, p4 }, $GREY_ICON
+                move-result-object p4
+                check-cast p4, Landroid/graphics/drawable/Drawable;
+                """
+            } else {
+                ""
+            }
+            // Static copy helpers shift parameters by one.
+            val isStatic = com.android.tools.smali.dexlib2.AccessFlags.STATIC
+                .isSet(method.accessFlags)
+            val idRegister = if (isStatic) 0 else 1
+            val labelRegister = idRegister + 1
+            val iconRegister = idRegister + 3
+            val greyCall = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
+                """
+                invoke-static { p$idRegister, p$iconRegister }, $GREY_ICON
+                move-result-object p$iconRegister
+                check-cast p$iconRegister, Landroid/graphics/drawable/Drawable;
+                """
+            } else {
+                ""
+            }
+            method.addInstructions(
+                0,
+                """
+                invoke-static { p$idRegister, p$labelRegister }, $TAGGED_LABEL
+                move-result-object p$labelRegister
+                $greyCall
+                """,
+            )
+            logger.info("Rule display trial exact item hook in $itemType ${method.name} $parameters")
+        }
+
+        var listReturns = 0
+        constructionSitesFingerprint(itemType).matchAll()
+            .distinctBy { "${it.classDef.type}->${it.method.name}${it.method.parameterTypes}" }
+            .forEach { match ->
+                if (match.method.returnType != "Ljava/util/List;" &&
+                    match.method.returnType != "Ljava/lang/Object;"
+                ) {
+                    return@forEach
+                }
+                val returns = match.method.implementation!!.instructions.withIndex()
+                    .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+                    .map { it.index }
+                returns.asReversed().forEach { index ->
+                    val result = match.method
+                        .getInstruction<OneRegisterInstruction>(index).registerA
+                    match.method.addInstructions(
+                        index,
+                        "invoke-static { v$result }, $TAG_ITEMS_IN_LIST",
+                    )
+                    listReturns++
+                }
+            }
+        logger.info("Rule display trial item list-return hooks: $listReturns")
+
+        viewModelTypes.distinct().forEach { viewModelType ->
+            mutableClassDefBy(viewModelType).methods.filter { method ->
+                method.returnType == "V" &&
+                    // v0 must be a local, not p0, for the guard result.
+                    (method.implementation?.registerCount ?: 0) > 2 &&
+                    method.parameterTypes.map(CharSequence::toString) == listOf(itemType)
+            }.forEach { method ->
+                method.addInstructions(
+                    0,
+                    """
+                    invoke-static { p1 }, $SHOULD_BLOCK_ITEM_ACTION
+                    move-result v0
+                    if-eqz v0, :rule_display_continue
+                    return-void
+                    :rule_display_continue
+                    nop
+                    """,
+                )
+                logger.info(
+                    "Rule display trial add/remove guard in $viewModelType ${method.name}",
+                )
+            }
+        }
+    } catch (ex: Exception) {
+        logger.warning("Skipped the rule display trial exact item hooks: ${ex.message}")
     }
 }
 
