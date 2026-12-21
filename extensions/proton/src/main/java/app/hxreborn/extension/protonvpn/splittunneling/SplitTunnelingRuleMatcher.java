@@ -59,10 +59,8 @@ final class SplitTunnelingRuleMatcher {
             if (startsAWord(name, normalizedKeyword)) {
                 return true;
             }
-            for (String word : app.words) {
-                if (word.startsWith(normalizedKeyword)) {
-                    return true;
-                }
+            if (app.words.contains(normalizedKeyword)) {
+                return true;
             }
         }
         return false;
