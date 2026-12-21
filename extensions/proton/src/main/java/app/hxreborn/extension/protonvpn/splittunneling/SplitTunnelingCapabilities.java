@@ -85,7 +85,35 @@ final class SplitTunnelingCapabilities {
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
 
-    private static final String PLAID_LINK_PREFIX = "com.plaid.link.";
+    private static final String[] FINANCE_SDK_PREFIXES = {
+        "com.plaid.link.",
+        "com.miteksystems.",
+        "com.ensenta.",
+        "com.alogent.",
+        "com.vertifi.",
+        "com.yodlee.",
+        "com.finicity.",
+        "com.akoya.",
+        "com.flinks.",
+        "com.ondotsystems.",
+        "com.zellepay.",
+        "com.zerohash.",
+        "xyz.connect.sdk.",
+        "com.q2ebanking.",
+        "com.alkami.",
+        "com.fiserv.",
+        "com.jackhenry.",
+        "com.banno.",
+        "com.narmi.",
+        "com.apiture.",
+        "com.lumin.",
+        "com.bankjoy.",
+        "com.tyfone.",
+        "com.accesssoftek.",
+        "com.backbase.",
+        "com.temenos.",
+        "com.finastra."
+    };
 
     private static final int FLAG_SUPPORTS_PICTURE_IN_PICTURE = 0x400000;
 
@@ -112,7 +140,7 @@ final class SplitTunnelingCapabilities {
         markPaymentApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
         markHealthAndVideoApps(detected, packageManager, selectableApps);
-        markShoppingApps(detected, packageManager, selectableApps);
+        markShoppingApps(detected, selectableApps);
         return detected;
     }
 
@@ -206,7 +234,7 @@ final class SplitTunnelingCapabilities {
                         && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
-                if (hasPlaidLink(info, packageInfo)) {
+                if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
             } catch (PackageManager.NameNotFoundException ex) {
@@ -215,18 +243,29 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    private static boolean hasPlaidLink(ApplicationInfo info, PackageInfo packageInfo) {
+    private static boolean hasFinanceSdk(ApplicationInfo info, PackageInfo packageInfo) {
+        for (String prefix : FINANCE_SDK_PREFIXES) {
+            if (info.packageName.startsWith(prefix)) {
+                return true;
+            }
+        }
         if (info.metaData != null) {
             for (String key : info.metaData.keySet()) {
-                if (key.startsWith(PLAID_LINK_PREFIX)) {
-                    return true;
+                for (String prefix : FINANCE_SDK_PREFIXES) {
+                    if (key.startsWith(prefix)) {
+                        return true;
+                    }
                 }
             }
         }
         if (packageInfo.activities != null) {
             for (ActivityInfo activity : packageInfo.activities) {
-                if (activity.name != null && activity.name.startsWith(PLAID_LINK_PREFIX)) {
-                    return true;
+                if (activity.name != null) {
+                    for (String prefix : FINANCE_SDK_PREFIXES) {
+                        if (activity.name.startsWith(prefix)) {
+                            return true;
+                        }
+                    }
                 }
             }
         }
@@ -246,26 +285,10 @@ final class SplitTunnelingCapabilities {
     }
 
     private static void markShoppingApps(Map<String, Set<SplitTunnelingCategory>> detected,
-            PackageManager packageManager, List<ApplicationInfo> selectableApps) {
+            List<ApplicationInfo> selectableApps) {
         for (ApplicationInfo info : selectableApps) {
-            final boolean checkout = info.metaData != null
-                    && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA);
-            if (!checkout) {
-                continue;
-            }
-            try {
-                final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
-                        PackageManager.GET_PERMISSIONS);
-                final Set<String> permissions = new HashSet<>();
-                if (packageInfo.requestedPermissions != null) {
-                    permissions.addAll(Arrays.asList(packageInfo.requestedPermissions));
-                }
-                if (permissions.contains(Manifest.permission.CAMERA)
-                        && permissions.contains("android.permission.FLASHLIGHT")) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
-                }
-            } catch (PackageManager.NameNotFoundException ex) {
-                Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for shopping", ex);
+            if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
             }
         }
     }
