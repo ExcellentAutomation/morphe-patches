@@ -431,6 +431,40 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
+    public void shoppingByChromiumPaymentAndBillingSignals() {
+        // Each new checkout signal captures with a shopping keyword.
+        installWithMetaData("com.example.shopchrome", "org.chromium.default_payment_method_name");
+        installCheckoutSdkApp("com.example.storebilling", "com.example.billing.ProxyBillingActivity");
+        installWithPermissions("com.example.shopplay", "com.android.vending.BILLING");
+        installWithMetaData("com.example.shopmeta", "com.google.android.play.billingclient.version");
+        // The same signals without a shopping keyword do not count, so
+        // games and streaming with Play Billing stay out.
+        installWithMetaData("com.example.plainchromium", "org.chromium.default_payment_method_name");
+        installCheckoutSdkApp("com.example.plainbilling", "com.example.billing.ProxyBillingActivity");
+        installWithPermissions("com.example.plainplay", "com.android.vending.BILLING");
+        installWithMetaData("com.example.plainmeta", "com.google.android.play.billingclient.version");
+        // Banking apps stay out even with a billing component and keyword.
+        installCheckoutSdkApp("com.example.shopbankbilling",
+                "com.miteksystems.misnap.workflow.MiSnapWorkflowActivity",
+                "com.example.billing.ProxyBillingActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopchrome"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.storebilling"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopplay"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopmeta"));
+        assertNull(detected.get("com.example.plainchromium"));
+        assertNull(detected.get("com.example.plainbilling"));
+        assertNull(detected.get("com.example.plainplay"));
+        assertNull(detected.get("com.example.plainmeta"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING),
+                detected.get("com.example.shopbankbilling"));
+    }
+
+    @Test
     public void detectsAHealthAppByItsHealthConnectPermission() {
         installWithPermissions("com.example.healthapp", "android.permission.health.READ_STEPS");
         installWithPermissions(PLAIN_APP, "android.permission.INTERNET");
