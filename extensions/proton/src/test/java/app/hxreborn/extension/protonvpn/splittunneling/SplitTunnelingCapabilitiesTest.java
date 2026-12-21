@@ -508,7 +508,7 @@ public final class SplitTunnelingCapabilitiesTest {
         // Billing-only plus keyword: v1, not v2/v5.
         installCheckoutSdkApp("com.example.storebilling", "com.example.billing.ProxyBillingActivity");
         // Game manifest category plus payment and store keyword: v1, not v3/v5.
-        installCategorisedCheckoutApp("com.example.gamestore",
+        installCategorisedCheckoutApp("com.example.game.store",
                 android.content.pm.ApplicationInfo.CATEGORY_GAME,
                 "com.example.payments.PaymentActivity");
         // Loose sale keyword plus checkout: v1, not v4/v5.
@@ -531,11 +531,11 @@ public final class SplitTunnelingCapabilitiesTest {
                 .contains(SplitTunnelingCategory.SHOPPING_V2));
         assertFalse(detected.get("com.example.storebilling")
                 .contains(SplitTunnelingCategory.SHOPPING_V5));
-        assertTrue(detected.get("com.example.gamestore")
+        assertTrue(detected.get("com.example.game.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V1));
-        assertFalse(detected.get("com.example.gamestore")
+        assertFalse(detected.get("com.example.game.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V3));
-        assertFalse(detected.get("com.example.gamestore")
+        assertFalse(detected.get("com.example.game.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V5));
         assertTrue(detected.get("com.example.saleapp")
                 .contains(SplitTunnelingCategory.SHOPPING_V1));
@@ -576,7 +576,7 @@ public final class SplitTunnelingCapabilitiesTest {
                 android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP);
         install("com.example.userapp");
         // System app with shopping keyword and checkout: v1 yes, v3/v5 no.
-        installSystemCheckoutApp("com.example.systemstore",
+        installSystemCheckoutApp("com.example.system.store",
                 android.content.pm.ApplicationInfo.FLAG_SYSTEM,
                 "com.example.payments.PaymentActivity");
 
@@ -587,12 +587,12 @@ public final class SplitTunnelingCapabilitiesTest {
         assertEquals(EnumSet.of(SplitTunnelingCategory.SYSTEM), detected.get("com.example.camera"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SYSTEM), detected.get("com.example.updated"));
         assertNull(detected.get("com.example.userapp"));
-        assertTrue(detected.get("com.example.systemstore")
+        assertTrue(detected.get("com.example.system.store")
                 .containsAll(EnumSet.of(SplitTunnelingCategory.SYSTEM,
                         SplitTunnelingCategory.SHOPPING_V1)));
-        assertFalse(detected.get("com.example.systemstore")
+        assertFalse(detected.get("com.example.system.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V3));
-        assertFalse(detected.get("com.example.systemstore")
+        assertFalse(detected.get("com.example.system.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V5));
     }
 
