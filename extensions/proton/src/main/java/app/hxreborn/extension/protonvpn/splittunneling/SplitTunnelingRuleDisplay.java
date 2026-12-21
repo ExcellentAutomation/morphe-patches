@@ -35,9 +35,9 @@ import java.util.Map;
 import java.util.Set;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.drawable.Drawable;
 import android.util.Log;
 import app.morphe.extension.shared.Utils;
 
@@ -253,7 +253,8 @@ public final class SplitTunnelingRuleDisplay {
         taggedIds.add(id);
         if (!itemDiagnosticShown) {
             itemDiagnosticShown = true;
-            Utils.showToastLong("Rule display D: tagged " + taggedIds.size() + " items, first " + id + tag);
+            Utils.showToastLong("Rule display D: tagged " + taggedIds.size()
+                    + " items, first " + id + tag);
         }
         return label.endsWith(tag) ? label : label + tag;
     }
@@ -290,7 +291,8 @@ public final class SplitTunnelingRuleDisplay {
         taggedIds.add(id);
         if (!itemDiagnosticShown) {
             itemDiagnosticShown = true;
-            Utils.showToastLong("Rule display D: tagged " + taggedIds.size() + " items, first " + id + tag);
+            Utils.showToastLong("Rule display D: tagged " + taggedIds.size()
+                    + " items, first " + id + tag);
         }
     }
 
