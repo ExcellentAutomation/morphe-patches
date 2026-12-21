@@ -1,3 +1,10 @@
+## [1.118.4](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.3...v1.118.4) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Anchor temp rule display on field reads ([8a53a8f](https://github.com/ExcellentAutomation/morphe-patches/commit/8a53a8f5a05b2dabe5f48ac6d540db3b8e744bc2))
+* **Proton VPN:** Fix temp rule display field order ([b8c9002](https://github.com/ExcellentAutomation/morphe-patches/commit/b8c9002b67df80773ffb7fb2a0dd7ffd83c45ba2))
+
 ## [1.118.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.2...v1.118.3) (2026-12-21)
 
 ### Bug Fixes
