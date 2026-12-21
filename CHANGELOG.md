@@ -1,3 +1,9 @@
+## [1.118.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.2...v1.118.3) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Anchor temp rule display trial by fingerprint ([ecb791c](https://github.com/ExcellentAutomation/morphe-patches/commit/ecb791c5f1247e92c98cf974e159b484eb4bbd9f))
+
 ## [1.118.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.1...v1.118.2) (2026-12-21)
 
 ### Bug Fixes
