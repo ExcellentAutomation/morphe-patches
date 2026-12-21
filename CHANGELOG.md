@@ -1,3 +1,9 @@
+## [1.116.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.115.0...v1.116.0) (2026-12-21)
+
+### New Features
+
+* **Proton VPN:** Expand Banking SDK detection and simplify Shopping ([e35000b](https://github.com/ExcellentAutomation/morphe-patches/commit/e35000b01ede2ce30493bb7116a9654fc8b8509b))
+
 ## [1.115.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.114.1...v1.115.0) (2026-12-20)
 
 ### New Features
