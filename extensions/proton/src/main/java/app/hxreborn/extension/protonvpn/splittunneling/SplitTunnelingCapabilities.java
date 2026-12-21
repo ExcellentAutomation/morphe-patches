@@ -32,6 +32,7 @@ import java.util.Set;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ComponentInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -221,7 +222,10 @@ final class SplitTunnelingCapabilities {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
-                        PackageManager.GET_PERMISSIONS | PackageManager.GET_ACTIVITIES);
+                        PackageManager.GET_PERMISSIONS | PackageManager.GET_ACTIVITIES
+                                | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS
+                                | PackageManager.GET_PROVIDERS
+                                | PackageManager.GET_DISABLED_COMPONENTS);
                 if (packageInfo.requestedPermissions != null) {
                     for (String permission : packageInfo.requestedPermissions) {
                         if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
@@ -244,29 +248,44 @@ final class SplitTunnelingCapabilities {
     }
 
     private static boolean hasFinanceSdk(ApplicationInfo info, PackageInfo packageInfo) {
-        for (String prefix : FINANCE_SDK_PREFIXES) {
-            if (info.packageName.startsWith(prefix)) {
-                return true;
-            }
+        if (matchesFinancePrefix(info.packageName)) {
+            return true;
         }
         if (info.metaData != null) {
             for (String key : info.metaData.keySet()) {
-                for (String prefix : FINANCE_SDK_PREFIXES) {
-                    if (key.startsWith(prefix)) {
-                        return true;
-                    }
+                if (matchesFinancePrefix(key)) {
+                    return true;
                 }
             }
         }
-        if (packageInfo.activities != null) {
-            for (ActivityInfo activity : packageInfo.activities) {
-                if (activity.name != null) {
-                    for (String prefix : FINANCE_SDK_PREFIXES) {
-                        if (activity.name.startsWith(prefix)) {
-                            return true;
-                        }
-                    }
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                if (matchesFinancePrefix(permission)) {
+                    return true;
                 }
+            }
+        }
+        return hasFinanceComponent(packageInfo.activities)
+                || hasFinanceComponent(packageInfo.services)
+                || hasFinanceComponent(packageInfo.receivers)
+                || hasFinanceComponent(packageInfo.providers);
+    }
+
+    private static boolean hasFinanceComponent(ComponentInfo[] components) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                if (component.name != null && matchesFinancePrefix(component.name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesFinancePrefix(String value) {
+        for (String prefix : FINANCE_SDK_PREFIXES) {
+            if (value.startsWith(prefix)) {
+                return true;
             }
         }
         return false;
