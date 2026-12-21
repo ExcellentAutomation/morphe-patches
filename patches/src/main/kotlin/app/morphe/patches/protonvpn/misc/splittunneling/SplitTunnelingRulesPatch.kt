@@ -133,22 +133,40 @@ private fun captureSplitTunnelingResultHandler() {
  * builds obfuscate those. Each hook is fail-soft.
  */
 private fun addRuleDisplayTrial() {
-    var viewModelType: String? = null
+    val viewModelTypes = mutableListOf<String>()
     try {
-        val stored = splitTunnelAppsStoredFingerprint().match()
-        viewModelType = stored.classDef.type
-        val conversion = stored.instructionMatches.last().index
-        if (stored.method.getInstruction(conversion + 1).opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("No result move after the set conversion in ${stored.method}")
+        // Hook every candidate read, not just a unique match: displaySelected
+        // is idempotent, and a second candidate (for example the TV read)
+        // must not make the fingerprint ambiguous and skip the phone list.
+        val storedMatches = splitTunnelAppsStoredFingerprint().matchAll()
+        if (storedMatches.isEmpty()) throw PatchException("No stored-apps read matched")
+        storedMatches.forEach { stored ->
+            viewModelTypes += stored.classDef.type
+            val conversion = stored.instructionMatches.last().index
+            val next = stored.method.getInstruction(conversion + 1)
+            if (next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                val set = stored.method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
+                stored.method.addInstructions(
+                    conversion + 2,
+                    """
+                        invoke-static { v$set }, $DISPLAY_SELECTED
+                        move-result-object v$set
+                    """,
+                )
+            } else {
+                // Inlined HashSet constructor: the set is the constructor
+                // receiver register, already holding the stored apps.
+                val receiver = stored.method.getInstruction<RegisterRangeInstruction>(conversion).startRegister
+                stored.method.addInstructions(
+                    conversion + 1,
+                    """
+                        invoke-static { v$receiver }, $DISPLAY_SELECTED
+                        move-result-object v$receiver
+                    """,
+                )
+            }
+            logger.info("Rule display trial stored-apps hook in ${stored.classDef.type} ${stored.method.name}")
         }
-        val set = stored.method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
-        stored.method.addInstructions(
-            conversion + 2,
-            """
-                invoke-static { v$set }, $DISPLAY_SELECTED
-                move-result-object v$set
-            """,
-        )
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial stored-apps hook: ${ex.message}")
     }
@@ -156,56 +174,61 @@ private fun addRuleDisplayTrial() {
     // Save runs in a coroutine lambda created by the view model's save method,
     // the one logging the change with the "settings" source string. Strip
     // rule-only apps from the list that lambda hands to the settings manager.
-    try {
-        val viewModel = mutableClassDefBy(viewModelType ?: throw PatchException("No apps view model"))
-        val save = viewModel.methods.single { method ->
-            method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                method.implementation?.instructions?.any { instruction ->
-                    instruction.getReference<com.android.tools.smali.dexlib2.iface.reference.StringReference>()
-                        ?.string == "settings"
-                } == true
-        }
-        val lambdaTypes = save.implementation!!.instructions.mapNotNull { instruction ->
-            if (instruction.opcode == Opcode.NEW_INSTANCE) {
-                instruction.getReference<TypeReference>()?.type
-            } else {
-                null
-            }
-        }.distinct()
-        var hooked = false
-        lambdaTypes.forEach { lambdaType ->
-            val lambdaClass = try {
-                mutableClassDefBy(lambdaType)
-            } catch (ex: Exception) {
-                logger.warning("Skipped save lambda candidate $lambdaType: ${ex.message}")
-                return@forEach
-            }
-            lambdaClass.methods.forEach { method ->
-                val conversions = method.implementation?.instructions?.withIndex()?.filter { (_, instruction) ->
-                    instruction.getReference<MethodReference>()?.let { reference ->
-                        reference.returnType == "Ljava/util/List;" &&
-                            reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Set;")
+    var saveHooked = false
+    viewModelTypes.distinct().forEach { viewModelType ->
+        try {
+            val viewModel = mutableClassDefBy(viewModelType)
+            val save = viewModel.methods.single { method ->
+                method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                    method.implementation?.instructions?.any { instruction ->
+                        instruction.getReference<com.android.tools.smali.dexlib2.iface.reference.StringReference>()
+                            ?.string == "settings"
                     } == true
-                }?.map { it.index }.orEmpty()
-                conversions.asReversed().forEach { conversion ->
-                    if (method.getInstruction(conversion + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
-                        val list = method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
-                        method.addInstructions(
-                            conversion + 2,
-                            """
-                                invoke-static { v$list }, $SAVE_SELECTED
-                                move-result-object v$list
-                            """,
-                        )
-                        hooked = true
+            }
+            val lambdaTypes = save.implementation!!.instructions.mapNotNull { instruction ->
+                if (instruction.opcode == Opcode.NEW_INSTANCE) {
+                    instruction.getReference<TypeReference>()?.type
+                } else {
+                    null
+                }
+            }.distinct()
+            var hooked = false
+            lambdaTypes.forEach { lambdaType ->
+                val lambdaClass = try {
+                    mutableClassDefBy(lambdaType)
+                } catch (ex: Exception) {
+                    logger.warning("Skipped save lambda candidate $lambdaType: ${ex.message}")
+                    return@forEach
+                }
+                lambdaClass.methods.forEach { method ->
+                    val conversions = method.implementation?.instructions?.withIndex()?.filter { (_, instruction) ->
+                        instruction.getReference<MethodReference>()?.let { reference ->
+                            reference.returnType == "Ljava/util/List;" &&
+                                reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Set;")
+                        } == true
+                    }?.map { it.index }.orEmpty()
+                    conversions.asReversed().forEach { conversion ->
+                        if (method.getInstruction(conversion + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
+                            val list = method.getInstruction<OneRegisterInstruction>(conversion + 1).registerA
+                            method.addInstructions(
+                                conversion + 2,
+                                """
+                                    invoke-static { v$list }, $SAVE_SELECTED
+                                    move-result-object v$list
+                                """,
+                            )
+                            hooked = true
+                        }
                     }
                 }
             }
+            if (!hooked) throw PatchException("No set-to-list conversion in the save lambda of $viewModelType")
+            saveHooked = true
+        } catch (ex: Exception) {
+            logger.warning("Skipped the rule display trial save hook for $viewModelType: ${ex.message}")
         }
-        if (!hooked) throw PatchException("No set-to-list conversion in the save lambda of $viewModelType")
-    } catch (ex: Exception) {
-        logger.warning("Skipped the rule display trial save hook: ${ex.message}")
     }
+    if (!saveHooked) logger.warning("Skipped the rule display trial save hook: no candidate class hooked")
 
     // The row composable is the static call both action wrappers make with
     // (item, action, label resource, icon resource, modifier, ...).

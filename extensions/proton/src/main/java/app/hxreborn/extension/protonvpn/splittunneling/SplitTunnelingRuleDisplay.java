@@ -60,13 +60,33 @@ public final class SplitTunnelingRuleDisplay {
 
     }
 
+    private static boolean diagnosticShown;
+
     public static synchronized Set<String> displaySelected(Set<String> stored) {
         if (!SplitTunnelingRuleSettings.isActive()) {
             originalManual = Collections.emptySet();
+            diagnostic(stored.size(), 0, stored.size());
             return stored;
         }
         originalManual = new LinkedHashSet<>(stored);
-        return displaySelected(stored, ruleTags().keySet());
+        // Union the saved matches as well as the scanned tags, so a scan
+        // that misses or fails cannot hide rule apps from the list.
+        final Set<String> rulePackages = new LinkedHashSet<>(SplitTunnelingRuleSettings.matchedApps());
+        rulePackages.addAll(ruleTags().keySet());
+        final Set<String> display = displaySelected(stored, rulePackages);
+        diagnostic(stored.size(), rulePackages.size(), display.size());
+        return display;
+    }
+
+    // TEMPORARY diagnostic: one toast per process so a test report can tell
+    // whether this hook ran at all and what it computed.
+    private static void diagnostic(int stored, int rule, int display) {
+        Log.i(VpnSettings.LOG_TAG, "Rule display trial: stored=" + stored + " rule=" + rule + " display=" + display);
+        if (diagnosticShown) {
+            return;
+        }
+        diagnosticShown = true;
+        Utils.showToastLong("Rule display: stored " + stored + ", rule " + rule + ", shown " + display);
     }
 
     static Set<String> displaySelected(Set<String> stored, Set<String> rulePackages) {

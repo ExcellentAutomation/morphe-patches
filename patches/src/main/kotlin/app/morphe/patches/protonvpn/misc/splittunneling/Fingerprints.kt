@@ -13,10 +13,12 @@ package app.morphe.patches.protonvpn.misc.splittunneling
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.protonvpn.misc.anchors.ToStringFingerprint
 import app.morphe.patches.protonvpn.misc.anchors.propertyGetterCall
+import app.morphe.patches.protonvpn.misc.anchors.propertyRead
 import app.morphe.patches.protonvpn.misc.anchors.resourceField
 import app.morphe.patches.protonvpn.misc.restrictions.restrictionGuardFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -98,11 +100,26 @@ internal fun splitTunnelAppsStoredFingerprint() = Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("L"),
     filters = listOf(
-        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
-        propertyGetterCall(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
-        methodCall(
-            returnType = "Ljava/util/HashSet;",
-            parameters = listOf("Ljava/util/Iterable;"),
+        // R8 inlines the trivial included/excluded getters to field reads in
+        // release builds, so accept either form. The set conversion may also
+        // be inlined to a HashSet constructor or a plain toSet call.
+        propertyRead(SplitTunnelingSettingsToStringFingerprint, "includedApps"),
+        propertyRead(SplitTunnelingSettingsToStringFingerprint, "excludedApps"),
+        anyInstruction(
+            methodCall(
+                returnType = "Ljava/util/HashSet;",
+                parameters = listOf("Ljava/util/Iterable;"),
+            ),
+            methodCall(
+                returnType = "Ljava/util/Set;",
+                parameters = listOf("Ljava/util/Iterable;"),
+            ),
+            methodCall(
+                definingClass = "Ljava/util/HashSet;",
+                name = "<init>",
+                returnType = "V",
+                parameters = listOf("Ljava/util/Collection;"),
+            ),
         ),
     ),
 )
