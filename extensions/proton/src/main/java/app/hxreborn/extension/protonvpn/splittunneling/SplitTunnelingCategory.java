@@ -47,7 +47,8 @@ enum SplitTunnelingCategory {
     SHOPPING_V3("shopping_v3", "Shopping v3 exclude other cats", ApplicationInfo.CATEGORY_UNDEFINED),
     SHOPPING_V4("shopping_v4", "Shopping v4 tight keywords", ApplicationInfo.CATEGORY_UNDEFINED),
     SHOPPING_V5("shopping_v5", "Shopping v5 combined", ApplicationInfo.CATEGORY_UNDEFINED),
-    HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED);
+    HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
+    SYSTEM("system", "System apps", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
 

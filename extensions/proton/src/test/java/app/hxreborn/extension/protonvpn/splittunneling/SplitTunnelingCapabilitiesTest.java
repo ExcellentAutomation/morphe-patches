@@ -568,6 +568,59 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+
+    @Test
+    public void detectsSystemAppsAndExcludesThemFromShoppingV3AndV5() {
+        installSystemApp("com.example.camera", android.content.pm.ApplicationInfo.FLAG_SYSTEM);
+        installSystemApp("com.example.updated",
+                android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP);
+        install("com.example.userapp");
+        // System app with shopping keyword and checkout: v1 yes, v3/v5 no.
+        installSystemCheckoutApp("com.example.systemstore",
+                android.content.pm.ApplicationInfo.FLAG_SYSTEM,
+                "com.example.payments.PaymentActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SYSTEM), detected.get("com.example.camera"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SYSTEM), detected.get("com.example.updated"));
+        assertNull(detected.get("com.example.userapp"));
+        assertTrue(detected.get("com.example.systemstore")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SYSTEM,
+                        SplitTunnelingCategory.SHOPPING_V1)));
+        assertFalse(detected.get("com.example.systemstore")
+                .contains(SplitTunnelingCategory.SHOPPING_V3));
+        assertFalse(detected.get("com.example.systemstore")
+                .contains(SplitTunnelingCategory.SHOPPING_V5));
+    }
+
+    private void installSystemApp(String packageName, int flags) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.flags = flags;
+        this.packages.installPackage(info);
+    }
+
+    private void installSystemCheckoutApp(String packageName, int flags, String... activityNames) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.flags = flags;
+        info.activities = new android.content.pm.ActivityInfo[activityNames.length];
+        for (int index = 0; index < activityNames.length; index++) {
+            final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+            activity.packageName = packageName;
+            activity.name = activityNames[index];
+            info.activities[index] = activity;
+        }
+        this.packages.installPackage(info);
+    }
+
     @Test
     public void detectsAHealthAppByItsHealthConnectPermission() {
         installWithPermissions("com.example.healthapp", "android.permission.health.READ_STEPS");

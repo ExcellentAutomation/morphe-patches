@@ -305,6 +305,10 @@ final class SplitTunnelingCapabilities {
                         && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
+                if ((info.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.SYSTEM);
+                }
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
@@ -354,10 +358,12 @@ final class SplitTunnelingCapabilities {
 
     // Any manifest category, or a detected non-shopping category
     // (browsers, email, messaging, maps, NFC payments, banking,
-    // health, cast/PiP video), counts as another category for v3/v5.
+    // health, cast/PiP video, system apps), counts as another category for v3/v5.
     private static boolean inOtherCategory(Map<String, Set<SplitTunnelingCategory>> detected,
             ApplicationInfo info) {
-        if (info.category != ApplicationInfo.CATEGORY_UNDEFINED) {
+        if (info.category != ApplicationInfo.CATEGORY_UNDEFINED
+                || (info.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
             return true;
         }
         final Set<SplitTunnelingCategory> categories = detected.get(info.packageName);
