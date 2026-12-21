@@ -1,3 +1,10 @@
+## [1.120.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.119.0...v1.120.0) (2026-12-21)
+
+### New Features
+
+* **Proton VPN:** Add Chromium payment and billing signals to Shopping ([c641c96](https://github.com/ExcellentAutomation/morphe-patches/commit/c641c969d8477093decc7abf44a9dd7e9bebabf1))
+* **Proton VPN:** Add Shopping strict category ([9aae8a8](https://github.com/ExcellentAutomation/morphe-patches/commit/9aae8a8c9debbc07afa4e929b839d39f480a2477))
+
 ## [1.119.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.7...v1.119.0) (2026-12-21)
 
 ### Bug Fixes
