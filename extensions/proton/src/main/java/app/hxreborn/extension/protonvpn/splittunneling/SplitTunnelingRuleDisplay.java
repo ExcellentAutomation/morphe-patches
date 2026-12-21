@@ -68,6 +68,8 @@ public final class SplitTunnelingRuleDisplay {
 
     private static boolean activityDiagnosticShown;
 
+    private static boolean rowDiagnosticShown;
+
     private SplitTunnelingRuleDisplay() {
 
     }
@@ -183,11 +185,26 @@ public final class SplitTunnelingRuleDisplay {
     }
 
     public static synchronized boolean isRuleControlled(String packageName) {
-        return packageName != null && SplitTunnelingRuleSettings.isActive() && ruleTags().containsKey(packageName);
+        // Saved matches count too, not only the scanned tags: the union that
+        // selected these apps uses both, so the row check must as well.
+        return packageName != null && SplitTunnelingRuleSettings.isActive()
+                && rulePackages().contains(packageName);
     }
 
     static String ruleTag(String packageName) {
-        return ruleTags().get(packageName);
+        final String tag = ruleTags().get(packageName);
+        return (tag != null) ? tag : "Rule";
+    }
+
+    // TEMPORARY diagnostic C: proves the row hook ran on a rule-controlled
+    // row, separate from toasts A and B proving selection.
+    private static synchronized void rowDiagnostic(String packageName) {
+        Log.i(VpnSettings.LOG_TAG, "Rule display trial: rule row " + packageName);
+        if (rowDiagnosticShown) {
+            return;
+        }
+        rowDiagnosticShown = true;
+        Utils.showToastLong("Rule display C: rule row " + packageName);
     }
 
     /** Returns the item unchanged, or a dummy with an empty id so removal is a no-op. */
@@ -215,6 +232,7 @@ public final class SplitTunnelingRuleDisplay {
         if (action == null || id == null || !isRuleControlled(id)) {
             return action;
         }
+        rowDiagnostic(id);
         try {
             final Class<?> function = Class.forName("kotlin.jvm.functions.Function0");
             if (!function.isInstance(action)) {
@@ -234,16 +252,31 @@ public final class SplitTunnelingRuleDisplay {
         if (id == null || !isRuleControlled(id)) {
             return item;
         }
+        final String taggedLabel = itemLabel(item) + "  [" + ruleTag(id) + "]";
         try {
+            // Declared constructor, any visibility: release builds may make
+            // the data-class constructor non-public.
             final Constructor<?> constructor = item.getClass()
-                .getConstructor(String.class, String.class, int.class, Drawable.class);
+                .getDeclaredConstructor(String.class, String.class, int.class, Drawable.class);
+            constructor.setAccessible(true);
             final Object iconRes = itemField(item, int.class);
             final Object iconDrawable = itemField(item, Drawable.class);
-            return constructor.newInstance(id, itemLabel(item) + "  [" + ruleTag(id) + "]", iconRes, iconDrawable);
-        } catch (ReflectiveOperationException ex) {
-            Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app row", ex);
-            return item;
+            return constructor.newInstance(id, taggedLabel, iconRes, iconDrawable);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not copy a rule-controlled app row, tagging in place", ex);
         }
+        // Fallback: write the label field directly. The item is rebuilt on
+        // every list emission, so this does not accumulate tags.
+        try {
+            final Field label = stringField(item, 1);
+            if (label != null && !taggedLabel.equals(itemLabel(item))) {
+                label.setAccessible(true);
+                label.set(item, taggedLabel);
+            }
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Could not tag a rule-controlled app row", ex);
+        }
+        return item;
     }
 
     public static Object rowModifier(Object item, Object modifier) {
@@ -252,7 +285,8 @@ public final class SplitTunnelingRuleDisplay {
             return modifier;
         }
         for (String alphaClass : new String[] {
-                "androidx.compose.ui.draw.DrawModifierKt", "androidx.compose.ui.draw.AlphaModifierKt"}) {
+                "androidx.compose.ui.draw.AlphaKt", "androidx.compose.ui.draw.DrawModifierKt",
+                "androidx.compose.ui.draw.AlphaModifierKt"}) {
             try {
                 final Method alpha = Class.forName(alphaClass)
                     .getMethod("alpha", Class.forName("androidx.compose.ui.Modifier"), float.class);
@@ -276,27 +310,34 @@ public final class SplitTunnelingRuleDisplay {
     // Release builds rename the item getters, so read fields by type and
     // declaration order: id and label are the two strings, then the icon
     // resource and drawable the constructor takes.
-    private static String itemText(Object item, String getter) {
-        if (item == null) {
-            return null;
-        }
-        final int index = "getId".equals(getter) ? 0 : 1;
+    private static Field stringField(Object item, int index) {
         int seen = 0;
         for (Field field : item.getClass().getDeclaredFields()) {
             if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
                 if (seen == index) {
-                    try {
-                        field.setAccessible(true);
-                        final Object value = field.get(item);
-                        return (value instanceof String) ? (String) value : null;
-                    } catch (ReflectiveOperationException | RuntimeException ex) {
-                        return null;
-                    }
+                    return field;
                 }
                 seen++;
             }
         }
         return null;
+    }
+
+    private static String itemText(Object item, String getter) {
+        if (item == null) {
+            return null;
+        }
+        final Field field = stringField(item, "getId".equals(getter) ? 0 : 1);
+        if (field == null) {
+            return null;
+        }
+        try {
+            field.setAccessible(true);
+            final Object value = field.get(item);
+            return (value instanceof String) ? (String) value : null;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return null;
+        }
     }
 
     private static Object itemField(Object item, Class<?> type) {
