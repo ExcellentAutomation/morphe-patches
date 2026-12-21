@@ -1,3 +1,9 @@
+## [1.118.7](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.6...v1.118.7) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Anchor temp rule row display on row composable ([9486d22](https://github.com/ExcellentAutomation/morphe-patches/commit/9486d22e9b647043a93e2b0f689e2a70668241d0))
+
 ## [1.118.6](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.5...v1.118.6) (2026-12-21)
 
 ### Bug Fixes
