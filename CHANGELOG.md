@@ -1,3 +1,9 @@
+## [1.120.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.0...v1.120.1) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Tag rule apps at item construction sites ([43307e4](https://github.com/ExcellentAutomation/morphe-patches/commit/43307e45f7d79b8f1bce5f7c6bd7b842ee8b1501))
+
 ## [1.120.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.119.0...v1.120.0) (2026-12-21)
 
 ### New Features
