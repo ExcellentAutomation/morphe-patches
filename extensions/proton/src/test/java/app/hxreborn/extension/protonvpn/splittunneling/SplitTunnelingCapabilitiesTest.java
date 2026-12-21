@@ -373,7 +373,10 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
+                        SplitTunnelingCategory.SHOPPING_V5),
                 detected.get(SHOP_APP));
         assertNull(detected.get(PLAIN_APP));
     }
@@ -392,8 +395,14 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.foodeats"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        // Loose food/eats keyword: v1/v2/v3 only, not tight v4/v5.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_V1,
+                        SplitTunnelingCategory.SHOPPING_V2, SplitTunnelingCategory.SHOPPING_V3),
+                detected.get("com.example.foodeats"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
+                        SplitTunnelingCategory.SHOPPING_V5),
                 detected.get("com.example.grocerystore"));
         assertNull(detected.get(PLAIN_APP));
         assertNull(detected.get("com.example.shoponly"));
@@ -414,11 +423,20 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
+                        SplitTunnelingCategory.SHOPPING_V5),
                 detected.get("com.example.mshop.shopping"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
+                        SplitTunnelingCategory.SHOPPING_V5),
                 detected.get("com.example.bigboxmart"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        // Component-only keyword: not tight v4/v5.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3),
                 detected.get("com.example.bullseye"));
     }
 
@@ -458,9 +476,15 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
+                        SplitTunnelingCategory.SHOPPING_V5),
                 detected.get("com.example.shopchrome"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+        // Billing-only signal: not no-billing v2/v5.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
+                        SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V3,
+                        SplitTunnelingCategory.SHOPPING_V4),
                 detected.get("com.example.storebilling"));
         // Play Billing permission and meta-data no longer count, even
         // with a shopping keyword.
@@ -473,6 +497,75 @@ public final class SplitTunnelingCapabilitiesTest {
         assertNull(detected.get("com.example.plainmeta"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING),
                 detected.get("com.example.shopbankbilling"));
+    }
+
+
+    @Test
+    public void shoppingVariantsCompareTighterRules() {
+        // Amazon-like: payment component plus shopping keyword, all variants.
+        installCheckoutSdkApp("com.example.mshop.shopping",
+                "com.example.payments.tapandpay.SdkActivity");
+        // Billing-only plus keyword: v1, not v2/v5.
+        installCheckoutSdkApp("com.example.storebilling", "com.example.billing.ProxyBillingActivity");
+        // Game manifest category plus payment and store keyword: v1, not v3/v5.
+        installCategorisedCheckoutApp("com.example.gamestore",
+                android.content.pm.ApplicationInfo.CATEGORY_GAME,
+                "com.example.payments.PaymentActivity");
+        // Loose sale keyword plus checkout: v1, not v4/v5.
+        installCheckoutSdkApp("com.example.saleapp", "com.example.checkout.CheckoutActivity");
+        // Component-only cart keyword plus checkout: v1, not v4/v5.
+        installCheckoutSdkApp("com.example.bullseye", "com.example.checkout.CheckoutActivity",
+                "com.example.cart.CartActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertTrue(detected.get("com.example.mshop.shopping")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SHOPPING_V1,
+                        SplitTunnelingCategory.SHOPPING_V2, SplitTunnelingCategory.SHOPPING_V3,
+                        SplitTunnelingCategory.SHOPPING_V4, SplitTunnelingCategory.SHOPPING_V5)));
+        assertTrue(detected.get("com.example.storebilling")
+                .contains(SplitTunnelingCategory.SHOPPING_V1));
+        assertFalse(detected.get("com.example.storebilling")
+                .contains(SplitTunnelingCategory.SHOPPING_V2));
+        assertFalse(detected.get("com.example.storebilling")
+                .contains(SplitTunnelingCategory.SHOPPING_V5));
+        assertTrue(detected.get("com.example.gamestore")
+                .contains(SplitTunnelingCategory.SHOPPING_V1));
+        assertFalse(detected.get("com.example.gamestore")
+                .contains(SplitTunnelingCategory.SHOPPING_V3));
+        assertFalse(detected.get("com.example.gamestore")
+                .contains(SplitTunnelingCategory.SHOPPING_V5));
+        assertTrue(detected.get("com.example.saleapp")
+                .contains(SplitTunnelingCategory.SHOPPING_V1));
+        assertFalse(detected.get("com.example.saleapp")
+                .contains(SplitTunnelingCategory.SHOPPING_V4));
+        assertFalse(detected.get("com.example.saleapp")
+                .contains(SplitTunnelingCategory.SHOPPING_V5));
+        assertTrue(detected.get("com.example.bullseye")
+                .contains(SplitTunnelingCategory.SHOPPING_V1));
+        assertFalse(detected.get("com.example.bullseye")
+                .contains(SplitTunnelingCategory.SHOPPING_V4));
+        assertFalse(detected.get("com.example.bullseye")
+                .contains(SplitTunnelingCategory.SHOPPING_V5));
+    }
+
+    private void installCategorisedCheckoutApp(String packageName, int category,
+            String... activityNames) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.category = category;
+        info.activities = new android.content.pm.ActivityInfo[activityNames.length];
+        for (int index = 0; index < activityNames.length; index++) {
+            final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+            activity.packageName = packageName;
+            activity.name = activityNames[index];
+            info.activities[index] = activity;
+        }
+        this.packages.installPackage(info);
     }
 
     @Test
