@@ -468,7 +468,6 @@ private fun addRuleDisplayTrial() {
     } catch (ex: Exception) {
         logger.warning("Skipped the rule display trial construction site hook: ${ex.message}")
     }
-}
 
     // State-level tag: the view-state content lists are the exact items the
     // lazy list renders. Tagging them at state construction survives the
@@ -545,15 +544,6 @@ private fun addRuleDisplayTrial() {
                 (method.name == "<init>" || method.returnType == itemType)
         }.forEach { method ->
             val parameters = method.parameterTypes.map(CharSequence::toString)
-            val grey = if (parameters.getOrNull(3) == "Landroid/graphics/drawable/Drawable;") {
-                """
-                invoke-static { p1, p4 }, $GREY_ICON
-                move-result-object p4
-                check-cast p4, Landroid/graphics/drawable/Drawable;
-                """
-            } else {
-                ""
-            }
             // Static copy helpers shift parameters by one.
             val isStatic = com.android.tools.smali.dexlib2.AccessFlags.STATIC
                 .isSet(method.accessFlags)
