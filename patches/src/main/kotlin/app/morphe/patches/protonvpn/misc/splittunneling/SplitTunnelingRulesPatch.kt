@@ -57,7 +57,7 @@ private const val SAVE_SELECTED = "$RULE_DISPLAY->saveSelected(Ljava/util/List;)
 private const val GUARD_REMOVE_ITEM = "$RULE_DISPLAY->guardRemoveItem(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val TAGGED_ITEM = "$RULE_DISPLAY->taggedItem(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER =
-    "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;"
+    "$RULE_DISPLAY->rowModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ROW_MODIFIER_PARAMETER = 4
 private const val ICON_PARAMETER = 1
 private const val TITLE_PARAMETER = 2

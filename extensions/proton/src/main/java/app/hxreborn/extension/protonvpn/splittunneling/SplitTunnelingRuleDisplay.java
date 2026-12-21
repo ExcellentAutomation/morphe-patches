@@ -34,8 +34,6 @@ import java.util.Set;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
-import androidx.compose.ui.Modifier;
-import androidx.compose.ui.draw.DrawModifierKt;
 import app.morphe.extension.shared.Utils;
 
 import app.hxreborn.extension.protonvpn.settings.VpnSettings;
@@ -133,12 +131,22 @@ public final class SplitTunnelingRuleDisplay {
         }
     }
 
-    public static Modifier rowModifier(Object item, Modifier modifier) {
+    public static Object rowModifier(Object item, Object modifier) {
         final String id = itemId(item);
         if (id == null || modifier == null || !isRuleControlled(id)) {
             return modifier;
         }
-        return DrawModifierKt.alpha(modifier, RULE_ALPHA);
+        for (String alphaClass : new String[] {
+                "androidx.compose.ui.draw.DrawModifierKt", "androidx.compose.ui.draw.AlphaModifierKt"}) {
+            try {
+                final Method alpha = Class.forName(alphaClass)
+                    .getMethod("alpha", modifier.getClass().getInterfaces()[0], float.class);
+                return alpha.invoke(null, modifier, RULE_ALPHA);
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                Log.w(VpnSettings.LOG_TAG, "No compose alpha modifier via " + alphaClass, ex);
+            }
+        }
+        return modifier;
     }
 
     private static String itemId(Object item) {
