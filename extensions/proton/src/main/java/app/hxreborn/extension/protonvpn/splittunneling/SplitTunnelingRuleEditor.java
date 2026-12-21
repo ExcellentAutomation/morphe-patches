@@ -24,6 +24,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +48,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -72,7 +76,7 @@ final class SplitTunnelingRuleEditor {
 
     private static final int BODY_TEXT_SP = 14;
 
-    private static final int KEYWORD_MAX_LINES = 3;
+    private static final int MAX_SUGGESTIONS = 8;
 
     private static final int MAX_NAMED_RULES = 2;
 
@@ -84,6 +88,16 @@ final class SplitTunnelingRuleEditor {
             SplitTunnelingCategory.class);
 
     private final EditText keywordInput;
+
+    private final LinearLayout tagContainer;
+
+    private final LinearLayout suggestionContainer;
+
+    private final Set<String> selectedTags = new LinkedHashSet<>(SplitTunnelingRuleSettings.keywords());
+
+    private List<Map.Entry<String, Integer>> wordCounts = Collections.emptyList();
+
+    private boolean suggestionsVisible;
 
     private final TextView matchSummary;
 
@@ -107,6 +121,10 @@ final class SplitTunnelingRuleEditor {
         this.accentColor = AccentColor.getAccentColor(PatchesTheme.isDark(PatchesTheme.backgroundSecondary(activity)));
         this.textWeakColor = PatchesTheme.textWeak(activity);
         this.keywordInput = new EditText(activity);
+        this.tagContainer = new LinearLayout(activity);
+        this.tagContainer.setOrientation(LinearLayout.VERTICAL);
+        this.suggestionContainer = new LinearLayout(activity);
+        this.suggestionContainer.setOrientation(LinearLayout.VERTICAL);
         this.matchSummary = bodyText("", this.textWeakColor);
         this.viewAppsButton = PatchesDialog.configureActionButton(activity,
                 PatchesDialog.createTextView(activity, "View apps", BODY_TEXT_SP, this.accentColor),
@@ -153,7 +171,6 @@ final class SplitTunnelingRuleEditor {
         final LinearLayout surface = PatchesDialog.createContentLayout(this.activity);
         surface.addView(PatchesDialog.createTitle(this.activity, SETTINGS_ROW_TITLE));
         surface.addView(categoryScroll(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        surface.addView(keywordSection(), matchWidth());
         surface.addView(previewRow(), matchWidth());
         surface.addView(actionRow(), matchWidth());
         return surface;
@@ -175,6 +192,10 @@ final class SplitTunnelingRuleEditor {
             this.categoryRows.put(category, row);
             content.addView(row, matchWidth());
         }
+        content.addView(this.tagContainer, matchWidth());
+        refreshTags();
+        content.addView(keywordSection(), matchWidth());
+        content.addView(this.suggestionContainer, matchWidth());
 
         final ScrollView scroll = new ScrollView(this.activity);
         scroll.setVerticalScrollBarEnabled(false);
@@ -203,18 +224,26 @@ final class SplitTunnelingRuleEditor {
 
         final LinearLayout.LayoutParams labelParams = matchWidth();
         labelParams.topMargin = dp(SECTION_SPACING_DP);
-        section.addView(bodyText("A word in the name starts with", this.textWeakColor), labelParams);
+        section.addView(bodyText("Custom category", this.textWeakColor), labelParams);
 
-        this.keywordInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        this.keywordInput.setMaxLines(KEYWORD_MAX_LINES);
-        this.keywordInput.setHint("bank, wallet, pay");
-        this.keywordInput.setText(SplitTunnelingRuleSettings.keywordText());
-        this.keywordInput.setContentDescription("Keywords matched against the start of each word in app names");
+        this.keywordInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        this.keywordInput.setSingleLine(true);
+        this.keywordInput.setHint("Search words, for example bank or mitek");
+        this.keywordInput.setContentDescription("Search custom category words");
         this.keywordInput.setMinimumHeight(dp(TOUCH_TARGET_DP));
         this.keywordInput.setTextColor(PatchesTheme.textNorm(this.activity));
         this.keywordInput.setHintTextColor(this.textWeakColor);
         PatchesTheme.tintTextInput(this.keywordInput, this.accentColor);
+        this.keywordInput.setOnClickListener(ignored -> {
+            this.suggestionsVisible = true;
+            refreshSuggestions();
+        });
+        this.keywordInput.setOnFocusChangeListener((ignored, hasFocus) -> {
+            if (hasFocus) {
+                this.suggestionsVisible = true;
+                refreshSuggestions();
+            }
+        });
         this.keywordInput.addTextChangedListener(new TextWatcher() {
 
             @Override
@@ -227,12 +256,89 @@ final class SplitTunnelingRuleEditor {
 
             @Override
             public void afterTextChanged(Editable text) {
-                refreshPreview();
+                suggestionsVisible = true;
+                refreshSuggestions();
             }
 
         });
         section.addView(this.keywordInput, matchWidth());
         return section;
+    }
+
+    private void refreshTags() {
+        this.tagContainer.removeAllViews();
+        for (String tag : this.selectedTags) {
+            this.tagContainer.addView(tagRow(tag, null, true), matchWidth());
+        }
+    }
+
+    private void refreshSuggestions() {
+        this.suggestionContainer.removeAllViews();
+        if (!this.suggestionsVisible) {
+            return;
+        }
+        final String query = this.keywordInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+        int shown = 0;
+        for (Map.Entry<String, Integer> entry : this.wordCounts) {
+            final String word = entry.getKey();
+            if (this.selectedTags.contains(word) || (!query.isEmpty() && !word.contains(query))) {
+                continue;
+            }
+            this.suggestionContainer.addView(tagRow(word, entry.getValue(), false), matchWidth());
+            shown++;
+            if (shown >= MAX_SUGGESTIONS) {
+                break;
+            }
+        }
+        if (shown == 0 && this.installedApps != null) {
+            this.suggestionContainer.addView(bodyText("No matching word", this.textWeakColor), matchWidth());
+        }
+    }
+
+    private LinearLayout tagRow(String word, Integer count, boolean selected) {
+        final LinearLayout row = new LinearLayout(this.activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(TOUCH_TARGET_DP));
+        final CheckBox checkBox = new CheckBox(this.activity);
+        checkBox.setChecked(selected);
+        checkBox.setContentDescription(word);
+        row.addView(checkBox, wrapContent());
+        final String label = (count == null) ? word : word + SUMMARY_SEPARATOR + appCount(count);
+        row.addView(bodyText(label, PatchesTheme.textNorm(this.activity)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        checkBox.setOnCheckedChangeListener((ignored, isChecked) -> {
+            if (isChecked) {
+                this.selectedTags.add(word);
+            } else {
+                this.selectedTags.remove(word);
+            }
+            refreshTags();
+            refreshSuggestions();
+            refreshPreview();
+        });
+        row.setOnClickListener(ignored -> checkBox.setChecked(!checkBox.isChecked()));
+        return row;
+    }
+
+    private void computeWordCounts() {
+        if (this.installedApps == null) {
+            this.wordCounts = Collections.emptyList();
+            return;
+        }
+        final Map<String, Integer> counts = new HashMap<>();
+        for (SplitTunnelingApp app : this.installedApps) {
+            for (String word : app.words) {
+                final Integer count = counts.get(word);
+                counts.put(word, (count == null) ? 1 : count + 1);
+            }
+        }
+        final List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
+        Collections.sort(sorted, (left, right) -> {
+            final int byCount = Integer.compare(right.getValue(), left.getValue());
+            return (byCount != 0) ? byCount : left.getKey().compareTo(right.getKey());
+        });
+        this.wordCounts = sorted;
     }
 
     private LinearLayout previewRow() {
@@ -271,6 +377,8 @@ final class SplitTunnelingRuleEditor {
                 if (this.dialog.isShowing()) {
                     this.installedApps = readApps;
                     this.installedAppsUnreadable = readApps == null;
+                    computeWordCounts();
+                    refreshSuggestions();
                     for (Map.Entry<SplitTunnelingCategory, List<SplitTunnelingApp>> group : groups.entrySet()) {
                         this.categoryRows.get(group.getKey()).showApps(group.getValue());
                     }
@@ -317,7 +425,7 @@ final class SplitTunnelingRuleEditor {
 
     private void refreshPreview() {
         final Set<SplitTunnelingCategory> selectedCategories = selectedCategories();
-        final List<String> keywords = SplitTunnelingRuleSettings.split(this.keywordInput.getText().toString());
+        final List<String> keywords = new ArrayList<>(this.selectedTags);
         this.matchedApps = Collections.emptyList();
         if (selectedCategories.isEmpty() && keywords.isEmpty()) {
             showPreview("No rule set");
@@ -347,7 +455,7 @@ final class SplitTunnelingRuleEditor {
 
     private void save() {
         final Set<SplitTunnelingCategory> categories = selectedCategories();
-        final String keywordText = this.keywordInput.getText().toString();
+        final String keywordText = TextUtils.join(", ", this.selectedTags);
         final boolean previousMatchesKnown = SplitTunnelingRuleSettings.matchesKnown();
         final List<String> previousMatches = SplitTunnelingRuleSettings.matchedApps();
         SplitTunnelingRuleSettings.saveCategories(categories);

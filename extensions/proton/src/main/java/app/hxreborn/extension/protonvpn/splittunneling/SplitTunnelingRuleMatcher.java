@@ -55,8 +55,14 @@ final class SplitTunnelingRuleMatcher {
 
         final String name = normalize(app.label);
         for (String keyword : this.keywords) {
-            if (startsAWord(name, normalize(keyword))) {
+            final String normalizedKeyword = normalize(keyword);
+            if (startsAWord(name, normalizedKeyword)) {
                 return true;
+            }
+            for (String word : app.words) {
+                if (word.startsWith(normalizedKeyword)) {
+                    return true;
+                }
             }
         }
         return false;

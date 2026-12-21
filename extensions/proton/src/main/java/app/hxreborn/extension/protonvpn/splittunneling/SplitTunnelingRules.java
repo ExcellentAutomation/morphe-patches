@@ -23,6 +23,7 @@ package app.hxreborn.extension.protonvpn.splittunneling;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -130,12 +131,19 @@ public final class SplitTunnelingRules {
                 selectable.add(info);
             }
         }
-        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
-            .read(packageManager, selectable);
+        final SplitTunnelingCapabilities.Detection detection = SplitTunnelingCapabilities
+            .readDetection(packageManager, selectable);
         final List<SplitTunnelingApp> apps = new ArrayList<>();
         for (ApplicationInfo info : selectable) {
-            apps.add(new SplitTunnelingApp(info.packageName, packageManager.getApplicationLabel(info).toString(),
-                    applicationCategory(info), detectedCategories(detected, info.packageName)));
+            final String label = packageManager.getApplicationLabel(info).toString();
+            final Set<String> words = new HashSet<>();
+            final Set<String> detectedWords = detection.words.get(info.packageName);
+            if (detectedWords != null) {
+                words.addAll(detectedWords);
+            }
+            SplitTunnelingCapabilities.addWords(words, label);
+            apps.add(new SplitTunnelingApp(info.packageName, label, applicationCategory(info),
+                    detectedCategories(detection.categories, info.packageName), words));
         }
         Collections.sort(apps, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.label, right.label));
         return apps;
