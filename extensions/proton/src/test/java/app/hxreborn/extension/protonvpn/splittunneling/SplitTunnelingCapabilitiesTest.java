@@ -373,7 +373,8 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get(SHOP_APP));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get(SHOP_APP));
         assertNull(detected.get(PLAIN_APP));
     }
 
@@ -392,7 +393,8 @@ public final class SplitTunnelingCapabilitiesTest {
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.foodeats"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.grocerystore"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.grocerystore"));
         assertNull(detected.get(PLAIN_APP));
         assertNull(detected.get("com.example.shoponly"));
     }
@@ -412,10 +414,12 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
                 detected.get("com.example.mshop.shopping"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.bigboxmart"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.bullseye"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.bigboxmart"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.bullseye"));
     }
 
     @Test
@@ -452,10 +456,14 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopchrome"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.storebilling"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopplay"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING), detected.get("com.example.shopmeta"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.shopchrome"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.storebilling"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.shopplay"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT),
+                detected.get("com.example.shopmeta"));
         assertNull(detected.get("com.example.plainchromium"));
         assertNull(detected.get("com.example.plainbilling"));
         assertNull(detected.get("com.example.plainplay"));

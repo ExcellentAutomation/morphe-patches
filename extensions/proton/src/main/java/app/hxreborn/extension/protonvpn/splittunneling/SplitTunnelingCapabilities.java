@@ -300,9 +300,14 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
-                if (hasCheckout(info, packageInfo) && hasShoppingKeyword(info, packageInfo, packageManager)
+                if (hasShoppingKeyword(info, packageInfo, packageManager)
                         && !isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+                    if (hasCheckout(info, packageInfo, true)) {
+                        mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
+                    }
+                    if (hasCheckout(info, packageInfo, false)) {
+                        mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_STRICT);
+                    }
                 }
                 wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
             } catch (PackageManager.NameNotFoundException ex) {
@@ -421,7 +426,10 @@ final class SplitTunnelingCapabilities {
         return categories != null && categories.contains(category);
     }
 
-    private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo) {
+    // Strict shopping excludes every named payment SDK: only the Google Pay
+    // and Chromium payment flags, Play Billing, and own checkout, payment,
+    // or billing components count there.
+    private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo, boolean namedSdks) {
         if (info.metaData != null && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
                 || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)
                 || info.metaData.containsKey(PLAY_BILLING_METADATA))) {
@@ -434,18 +442,23 @@ final class SplitTunnelingCapabilities {
                 }
             }
         }
-        if (matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
+        if (namedSdks && matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
             return true;
         }
-        // Retailers with their own checkout name a component for it.
-        return hasCheckoutComponent(packageInfo.activities) || hasCheckoutComponent(packageInfo.services)
-                || hasCheckoutComponent(packageInfo.receivers) || hasCheckoutComponent(packageInfo.providers);
+        // Retailers with their own checkout name a component for it. Strict
+        // shopping skips named SDK components, so a payment sheet from a
+        // named SDK cannot count through the payment word.
+        return hasCheckoutComponent(packageInfo.activities, namedSdks)
+                || hasCheckoutComponent(packageInfo.services, namedSdks)
+                || hasCheckoutComponent(packageInfo.receivers, namedSdks)
+                || hasCheckoutComponent(packageInfo.providers, namedSdks);
     }
 
-    private static boolean hasCheckoutComponent(ComponentInfo[] components) {
+    private static boolean hasCheckoutComponent(ComponentInfo[] components, boolean namedSdks) {
         if (components != null) {
             for (ComponentInfo component : components) {
-                if (component.name != null) {
+                if (component.name != null && (namedSdks
+                        || !matchesPrefix(component.name, CHECKOUT_SDK_PREFIXES))) {
                     final String name = component.name.toLowerCase(Locale.ROOT);
                     if (name.contains("checkout") || name.contains("payment") || name.contains("billing")) {
                         return true;
