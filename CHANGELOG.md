@@ -1,3 +1,9 @@
+## [1.118.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.117.0...v1.118.0) (2026-12-21)
+
+### New Features
+
+* **Proton VPN:** Custom category chips with app preview ([647b0d5](https://github.com/ExcellentAutomation/morphe-patches/commit/647b0d58e9c27f3a9d0960b0f25d6beca3c1bd43))
+
 ## [1.117.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.116.0...v1.117.0) (2026-12-21)
 
 ### Bug Fixes
