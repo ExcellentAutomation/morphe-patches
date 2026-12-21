@@ -1,3 +1,11 @@
+## [1.120.4](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.3...v1.120.4) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Remove native list rule display trial ([bd0e769](https://github.com/ExcellentAutomation/morphe-patches/commit/bd0e769675665c9cef7872d342e0adf16b307375))
+* **Proton VPN:** Remove native list rule display trial ([59ebe56](https://github.com/ExcellentAutomation/morphe-patches/commit/59ebe56582664b424f524caae1a07d9e37a1b6d0))
+* **Proton VPN:** Remove native list rule display trial ([696e933](https://github.com/ExcellentAutomation/morphe-patches/commit/696e933bb0a1cf0c2afc6f7c4b8b3cb070a4fd7c))
+
 ## [1.120.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.2...v1.120.3) (2026-12-21)
 
 ### Bug Fixes
