@@ -191,7 +191,7 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
-    private void installPlaidApp(String packageName, boolean activity, boolean metaData) {
+    private void installPlaidApp(String packageName, boolean activity, boolean metaData, String... permissions) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
         info.applicationInfo = new android.content.pm.ApplicationInfo();
@@ -200,6 +200,7 @@ public final class SplitTunnelingCapabilitiesTest {
             info.applicationInfo.metaData = new android.os.Bundle();
             info.applicationInfo.metaData.putString("com.plaid.link.public_key", "test");
         }
+        info.requestedPermissions = permissions;
         if (activity) {
             final android.content.pm.ActivityInfo plaidActivity = new android.content.pm.ActivityInfo();
             plaidActivity.packageName = packageName;
@@ -374,8 +375,9 @@ public final class SplitTunnelingCapabilitiesTest {
 
     @Test
     public void detectsABankingAppByItsPlaidLinkSdk() {
-        installPlaidApp("com.example.plaidactivity", true, false);
-        installPlaidApp("com.example.plaidmetadata", false, true);
+        installPlaidApp("com.example.plaidactivity", true, false, "android.permission.USE_BIOMETRIC");
+        installPlaidApp("com.example.plaidmetadata", false, true, "android.permission.CAMERA");
+        installPlaidApp("com.example.plaidplain", true, false, "android.permission.INTERNET");
         install(PLAIN_APP);
 
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
@@ -384,6 +386,7 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidactivity"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.BANKING), detected.get("com.example.plaidmetadata"));
+        assertNull(detected.get("com.example.plaidplain"));
         assertNull(detected.get(PLAIN_APP));
     }
 
