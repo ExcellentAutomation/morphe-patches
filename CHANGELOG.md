@@ -1,3 +1,10 @@
+## [1.118.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.0...v1.118.1) (2026-12-21)
+
+### Bug Fixes
+
+* **Proton VPN:** Aggregator SDKs need biometric for Banking ([30fd1e2](https://github.com/ExcellentAutomation/morphe-patches/commit/30fd1e2ee841d68c2a69a70547d68bf060053f7f))
+* **Proton VPN:** Aggregator SDKs need biometric or camera for Banking ([5c15acc](https://github.com/ExcellentAutomation/morphe-patches/commit/5c15acc37bc51698f4630897e82728b01dcb4388))
+
 ## [1.118.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.117.0...v1.118.0) (2026-12-21)
 
 ### New Features
