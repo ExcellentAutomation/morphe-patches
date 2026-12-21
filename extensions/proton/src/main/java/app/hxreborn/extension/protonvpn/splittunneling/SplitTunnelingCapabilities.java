@@ -82,6 +82,12 @@ final class SplitTunnelingCapabilities {
 
     private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
 
+    private static final String CHROMIUM_PAYMENT_METADATA = "org.chromium.default_payment_method_name";
+
+    private static final String PLAY_BILLING_PERMISSION = "com.android.vending.BILLING";
+
+    private static final String PLAY_BILLING_METADATA = "com.google.android.play.billingclient.version";
+
     // Any checkout, not only Google Pay: payment SDKs and the big retailers'
     // own checkout components. Shopping still needs a shopping keyword as well,
     // and banking apps are excluded, so payment SDKs alone do not open it.
@@ -416,8 +422,17 @@ final class SplitTunnelingCapabilities {
     }
 
     private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo) {
-        if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+        if (info.metaData != null && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
+                || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)
+                || info.metaData.containsKey(PLAY_BILLING_METADATA))) {
             return true;
+        }
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                if (PLAY_BILLING_PERMISSION.equals(permission)) {
+                    return true;
+                }
+            }
         }
         if (matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
             return true;
@@ -432,7 +447,7 @@ final class SplitTunnelingCapabilities {
             for (ComponentInfo component : components) {
                 if (component.name != null) {
                     final String name = component.name.toLowerCase(Locale.ROOT);
-                    if (name.contains("checkout") || name.contains("payment")) {
+                    if (name.contains("checkout") || name.contains("payment") || name.contains("billing")) {
                         return true;
                     }
                 }
@@ -443,8 +458,8 @@ final class SplitTunnelingCapabilities {
 
     // Keyword guard, generic only: a label or package word starting with a
     // shopping keyword (or containing "mart", as in a big-box name), or a
-    // component word that is a shopping keyword. Checkout and payment are
-    // not keywords, so a checkout component cannot supply its own keyword;
+    // component word that is a shopping keyword. Checkout, payment, and
+    // billing are not keywords, so a checkout component cannot supply its own keyword;
     // a cart, deals, grocery, pickup, or similar component can.
     private static boolean hasShoppingKeyword(ApplicationInfo info, PackageInfo packageInfo,
             PackageManager packageManager) {
