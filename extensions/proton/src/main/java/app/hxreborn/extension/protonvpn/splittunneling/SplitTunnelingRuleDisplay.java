@@ -34,10 +34,8 @@ import java.util.Set;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
-
 import androidx.compose.ui.Modifier;
-import androidx.compose.ui.draw.AlphaModifierKt;
-
+import androidx.compose.ui.draw.DrawModifierKt;
 import app.morphe.extension.shared.Utils;
 
 import app.hxreborn.extension.protonvpn.settings.VpnSettings;
@@ -140,7 +138,7 @@ public final class SplitTunnelingRuleDisplay {
         if (id == null || modifier == null || !isRuleControlled(id)) {
             return modifier;
         }
-        return AlphaModifierKt.alpha(modifier, RULE_ALPHA);
+        return DrawModifierKt.alpha(modifier, RULE_ALPHA);
     }
 
     private static String itemId(Object item) {
