@@ -87,15 +87,19 @@ final class SplitTunnelingCapabilities {
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
 
-    private static final String[] FINANCE_SDK_PREFIXES = {
+    private static final String[] AGGREGATOR_SDK_PREFIXES = {
         "com.plaid.link.",
+        "com.yodlee.",
+        "com.finicity.",
+        "com.akoya.",
+        "com.flinks."
+    };
+
+    private static final String[] FINANCE_SDK_PREFIXES = {
         "com.miteksystems.",
         "com.ensenta.",
         "com.alogent.",
         "com.vertifi.",
-        "com.yodlee.",
-        "com.finicity.",
-        "com.akoya.",
         "com.flinks.",
         "com.ondotsystems.",
         "com.zellepay.",
@@ -304,33 +308,19 @@ final class SplitTunnelingCapabilities {
     }
 
     private static boolean hasFinanceSdk(ApplicationInfo info, PackageInfo packageInfo) {
-        if (matchesFinancePrefix(info.packageName)) {
+        if (matchesAnyPrefix(info, packageInfo, FINANCE_SDK_PREFIXES)) {
             return true;
         }
-        if (info.metaData != null) {
-            for (String key : info.metaData.keySet()) {
-                if (matchesFinancePrefix(key)) {
-                    return true;
-                }
-            }
-        }
-        if (packageInfo.requestedPermissions != null) {
-            for (String permission : packageInfo.requestedPermissions) {
-                if (matchesFinancePrefix(permission)) {
-                    return true;
-                }
-            }
-        }
-        return hasFinanceComponent(packageInfo.activities)
-                || hasFinanceComponent(packageInfo.services)
-                || hasFinanceComponent(packageInfo.receivers)
-                || hasFinanceComponent(packageInfo.providers);
+        return matchesAnyPrefix(info, packageInfo, AGGREGATOR_SDK_PREFIXES)
+                && hasBiometricOrCamera(packageInfo);
     }
 
-    private static boolean hasFinanceComponent(ComponentInfo[] components) {
-        if (components != null) {
-            for (ComponentInfo component : components) {
-                if (component.name != null && matchesFinancePrefix(component.name)) {
+    private static boolean hasBiometricOrCamera(PackageInfo packageInfo) {
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                if ("android.permission.USE_BIOMETRIC".equals(permission)
+                        || "android.permission.USE_FINGERPRINT".equals(permission)
+                        || "android.permission.CAMERA".equals(permission)) {
                     return true;
                 }
             }
@@ -338,8 +328,43 @@ final class SplitTunnelingCapabilities {
         return false;
     }
 
-    private static boolean matchesFinancePrefix(String value) {
-        for (String prefix : FINANCE_SDK_PREFIXES) {
+    private static boolean matchesAnyPrefix(ApplicationInfo info, PackageInfo packageInfo, String[] prefixes) {
+        if (matchesPrefix(info.packageName, prefixes)) {
+            return true;
+        }
+        if (info.metaData != null) {
+            for (String key : info.metaData.keySet()) {
+                if (matchesPrefix(key, prefixes)) {
+                    return true;
+                }
+            }
+        }
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                if (matchesPrefix(permission, prefixes)) {
+                    return true;
+                }
+            }
+        }
+        return hasComponent(packageInfo.activities, prefixes)
+                || hasComponent(packageInfo.services, prefixes)
+                || hasComponent(packageInfo.receivers, prefixes)
+                || hasComponent(packageInfo.providers, prefixes);
+    }
+
+    private static boolean hasComponent(ComponentInfo[] components, String[] prefixes) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                if (component.name != null && matchesPrefix(component.name, prefixes)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesPrefix(String value, String[] prefixes) {
+        for (String prefix : prefixes) {
             if (value.startsWith(prefix)) {
                 return true;
             }
