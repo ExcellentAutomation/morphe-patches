@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T02:27:43",
-  "description": "## [1.118.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.117.0...v1.118.0) (2026-12-21)\n\n### New Features\n\n* **Proton VPN:** Custom category chips with app preview ([647b0d5](https://github.com/ExcellentAutomation/morphe-patches/commit/647b0d58e9c27f3a9d0960b0f25d6beca3c1bd43))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.118.0/patches-1.118.0.mpp",
+  "created_at": "2026-12-21T02:33:55",
+  "description": "## [1.118.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.118.0...v1.118.1) (2026-12-21)\n\n### Bug Fixes\n\n* **Proton VPN:** Aggregator SDKs need biometric for Banking ([30fd1e2](https://github.com/ExcellentAutomation/morphe-patches/commit/30fd1e2ee841d68c2a69a70547d68bf060053f7f))\n* **Proton VPN:** Aggregator SDKs need biometric or camera for Banking ([5c15acc](https://github.com/ExcellentAutomation/morphe-patches/commit/5c15acc37bc51698f4630897e82728b01dcb4388))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.118.1/patches-1.118.1.mpp",
   "signature_download_url": "",
-  "version": "1.118.0"
+  "version": "1.118.1"
 }
