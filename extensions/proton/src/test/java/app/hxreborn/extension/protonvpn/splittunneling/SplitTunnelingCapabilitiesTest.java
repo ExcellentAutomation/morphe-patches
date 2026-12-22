@@ -300,6 +300,22 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
+    public void ignoresLooseInCallComponentNamesForCalls() throws PackageManager.NameNotFoundException {
+        install("com.example.genericcalling");
+        final ServiceInfo service = new ServiceInfo();
+        service.packageName = "com.example.genericcalling";
+        service.name = "com.example.genericcalling.InCallService";
+        service.applicationInfo = this.packageManager.getApplicationInfo("com.example.genericcalling", 0);
+        this.packages.addOrUpdateService(service);
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertNull(detected.get("com.example.genericcalling"));
+    }
+
+    @Test
     public void detectsAMapsAppByItsGeoHandler() {
         installOpener(MAPS_APP, Intent.ACTION_VIEW, "geo");
 

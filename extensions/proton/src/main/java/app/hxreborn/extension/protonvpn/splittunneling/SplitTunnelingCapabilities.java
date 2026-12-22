@@ -409,10 +409,13 @@ final class SplitTunnelingCapabilities {
                         "android.permission.BIND_SPEECH_RECOGNITION_SERVICE");
     }
 
+    // Exact telecom bind permissions only. Loose component-name
+    // matching (any service name containing incallservice or
+    // callscreeningservice) is deliberately not used: generic
+    // in-app calling components flooded Calls with non-call apps.
+    // Exact service interface actions are probed in markCallApps.
     private static boolean isCallApp(PackageInfo packageInfo) {
-        return hasComponentNameContaining(packageInfo.services, "incallservice")
-                || hasComponentNameContaining(packageInfo.services, "callscreeningservice")
-                || hasServicePermission(packageInfo.services,
+        return hasServicePermission(packageInfo.services,
                         "android.permission.BIND_INCALL_SERVICE")
                 || hasServicePermission(packageInfo.services,
                         "android.permission.BIND_TELECOM_CONNECTION_SERVICE")
