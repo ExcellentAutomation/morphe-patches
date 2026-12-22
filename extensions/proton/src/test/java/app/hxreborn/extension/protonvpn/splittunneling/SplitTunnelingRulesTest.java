@@ -93,6 +93,11 @@ public final class SplitTunnelingRulesTest {
 
     private void install(String packageName, String label, int category, boolean launchable, boolean internet,
             int flags) {
+        install(packageName, label, category, launchable, internet, flags, null);
+    }
+
+    private void install(String packageName, String label, int category, boolean launchable, boolean internet,
+            int flags, String sourceDir) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
         info.applicationInfo = new ApplicationInfo();
@@ -100,6 +105,7 @@ public final class SplitTunnelingRulesTest {
         info.applicationInfo.nonLocalizedLabel = label;
         info.applicationInfo.category = category;
         info.applicationInfo.flags = flags;
+        info.applicationInfo.sourceDir = sourceDir;
         if (internet) {
             info.requestedPermissions = new String[] { Manifest.permission.INTERNET };
             info.requestedPermissionsFlags = new int[] { PackageInfo.REQUESTED_PERMISSION_GRANTED };
@@ -112,6 +118,15 @@ public final class SplitTunnelingRulesTest {
             filter.addCategory(Intent.CATEGORY_LAUNCHER);
             this.packages.addIntentFilterForActivity(activity, filter);
         }
+    }
+
+    // MAIN activity with no LAUNCHER category: a no-launch
+    // component, the kind the v1.125.1 MAIN query flooded in.
+    private void installMainOnly(String packageName, String label, boolean internet, int flags) {
+        install(packageName, label, ApplicationInfo.CATEGORY_UNDEFINED, false, internet, flags);
+        final ComponentName activity = new ComponentName(packageName, packageName + ".Main");
+        this.packages.addActivityIfNotPresent(activity);
+        this.packages.addIntentFilterForActivity(activity, new IntentFilter(Intent.ACTION_MAIN));
     }
 
     private void installBrowser(String packageName, String label) {
@@ -330,6 +345,33 @@ public final class SplitTunnelingRulesTest {
         assertTrue(apps.get("com.example.clock").detected.contains(SplitTunnelingCategory.SYSTEM));
         assertFalse(apps.containsKey("com.example.offlineuser"));
         assertFalse(apps.containsKey("com.example.systemservice"));
+    }
+
+    @Test
+    public void clockOnASystemPartitionIsSystemWithoutTheFlagBit() {
+        // Clock on the phone: selectable, no FLAG_SYSTEM bit read,
+        // landed in No category. Install path on a system partition
+        // must mark it System and keep it without INTERNET.
+        install("com.example.clock", "Clock", ApplicationInfo.CATEGORY_UNDEFINED, true, false, 0,
+                "/product/app/Clock/Clock.apk");
+
+        final Map<String, SplitTunnelingApp> apps = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        assertTrue(apps.containsKey("com.example.clock"));
+        assertTrue(apps.get("com.example.clock").detected.contains(SplitTunnelingCategory.SYSTEM));
+        assertFalse(SplitTunnelingCategory.UNCATEGORIZED.contains(apps.get("com.example.clock")));
+    }
+
+    @Test
+    public void mainOnlyComponentsAreNotSelectable() {
+        installMainOnly("com.example.nolaunchsystem", "No Launch System", false,
+                ApplicationInfo.FLAG_SYSTEM);
+        installMainOnly("com.example.nolaunchuser", "No Launch User", true, 0);
+
+        final Map<String, SplitTunnelingApp> apps = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        assertFalse(apps.containsKey("com.example.nolaunchsystem"));
+        assertFalse(apps.containsKey("com.example.nolaunchuser"));
     }
 
     @Test

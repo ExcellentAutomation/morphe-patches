@@ -70,7 +70,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 8;
+    private static final int KEYWORD_CACHE_SCHEMA = 9;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -198,12 +198,12 @@ public final class SplitTunnelingRules {
             cachedEntries = readAppCache(context);
         }
         final Set<String> launcherPackages = launcherPackages(packageManager);
-        final Set<String> mainPackages = mainPackages(packageManager);
+        final Set<String> systemPackages = systemPackages(packageManager);
         final List<ApplicationInfo> selectable = new ArrayList<>();
         final List<ApplicationInfo> changed = new ArrayList<>();
         for (ApplicationInfo info : packageManager
             .getInstalledApplications(PackageManager.GET_META_DATA)) {
-            if (isSelectable(context, packageManager, info, launcherPackages, mainPackages)) {
+            if (isSelectable(context, packageManager, info, launcherPackages, systemPackages)) {
                 selectable.add(info);
                 final CachedEntry entry = cachedEntries.get(info.packageName);
                 if (entry == null || !entry.key.equals(keys.get(info.packageName))) {
@@ -218,7 +218,7 @@ public final class SplitTunnelingRules {
         final SplitTunnelingCapabilities.Detection detection = changed.isEmpty()
                 ? new SplitTunnelingCapabilities.Detection(
                         Collections.emptyMap(), Collections.emptyMap())
-                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true);
+                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true, systemPackages);
         final Map<String, String> selectableKeys = new HashMap<>();
         final Map<String, CachedEntry> entries = new HashMap<>();
         final List<SplitTunnelingApp> apps = new ArrayList<>();
@@ -378,25 +378,23 @@ public final class SplitTunnelingRules {
     // Launchable apps only, so non-launchable system services stay
     // out. User apps need INTERNET and a launcher entry. System apps
     // are included even without INTERNET, for example Clock.
-    // getLaunchIntentForPackage alone missed Samsung system apps
-    // whose launcher activity is an alias or MAIN without LAUNCHER
-    // category, so launchable is also read from MAIN/LAUNCHER and
-    // MAIN intent queries with MATCH_ALL (disabled aliases count).
+    // Launchable means a true launcher entry only: MAIN/LAUNCHER
+    // query (MATCH_ALL, so disabled aliases count) or a launch
+    // intent. A MAIN-only query was tried in v1.125.1 and flooded
+    // the list with no-launch components, so it is gone.
     private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info,
-            Set<String> launcherPackages, Set<String> mainPackages) {
+            Set<String> launcherPackages, Set<String> systemPackages) {
         if (info.packageName.equals(context.getPackageName())) {
             return false;
         }
-        final boolean system = (info.flags & (ApplicationInfo.FLAG_SYSTEM
-                | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
         final boolean launchable = launcherPackages.contains(info.packageName)
-                || packageManager.getLaunchIntentForPackage(info.packageName) != null
-                || (system && mainPackages.contains(info.packageName));
+                || packageManager.getLaunchIntentForPackage(info.packageName) != null;
         if (!launchable) {
             return false;
         }
-        return system || packageManager.checkPermission(Manifest.permission.INTERNET,
-                info.packageName) == PackageManager.PERMISSION_GRANTED;
+        return SplitTunnelingCapabilities.isSystemApp(info, systemPackages)
+                || packageManager.checkPermission(Manifest.permission.INTERNET,
+                        info.packageName) == PackageManager.PERMISSION_GRANTED;
     }
 
     private static Set<String> launcherPackages(PackageManager packageManager) {
@@ -404,9 +402,21 @@ public final class SplitTunnelingRules {
         return queryPackages(packageManager, intent);
     }
 
-    private static Set<String> mainPackages(PackageManager packageManager) {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        return queryPackages(packageManager, intent);
+    // Authoritative system package set, backing up the flag bits
+    // and install path in the system read.
+    private static Set<String> systemPackages(PackageManager packageManager) {
+        final Set<String> packages = new HashSet<>();
+        try {
+            for (ApplicationInfo info : packageManager
+                    .getInstalledApplications(PackageManager.MATCH_SYSTEM_ONLY)) {
+                if (info != null && info.packageName != null) {
+                    packages.add(info.packageName);
+                }
+            }
+        } catch (RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "System package query failed, using flags and paths", ex);
+        }
+        return packages;
     }
 
     private static Set<String> queryPackages(PackageManager packageManager, Intent intent) {
