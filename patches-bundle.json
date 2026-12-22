@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T03:44:12",
-  "description": "## [1.124.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.1...v1.124.0) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Restore assistant action constants ([765068d](https://github.com/ExcellentAutomation/morphe-patches/commit/765068da8bd46491477ae5956ecd045bfc6b2ba5))\n\n### New Features\n\n* **Proton VPN:** Remove Shopping, refine Calls, warm cache early ([fef6a0e](https://github.com/ExcellentAutomation/morphe-patches/commit/fef6a0e776b61344a822a9168e76b3a3c9ef44cc))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.124.0/patches-1.124.0.mpp",
+  "created_at": "2026-12-22T04:19:27",
+  "description": "## [1.125.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.124.0...v1.125.0) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Add CachedEntry to split tunneling payload classes ([6c0b7ec](https://github.com/ExcellentAutomation/morphe-patches/commit/6c0b7ec0984eccbeba159796418c4421803f9009))\n* **Proton VPN:** Exact telecom signals only for Calls ([3afe748](https://github.com/ExcellentAutomation/morphe-patches/commit/3afe748247fddfb7cdfd080b4f95fc63dff2faa8))\n* **Proton VPN:** Move CachedEntry inner type last for checkstyle ([27dff36](https://github.com/ExcellentAutomation/morphe-patches/commit/27dff36307068dd5bb3fd60589c941c4fddbae62))\n* **Proton VPN:** Tighten Fitness detection ([d00d529](https://github.com/ExcellentAutomation/morphe-patches/commit/d00d52995e18bbf1d0eea221ea381dc638b62b4c))\n\n### New Features\n\n* **Proton VPN:** Include launchable system apps without INTERNET ([60f1140](https://github.com/ExcellentAutomation/morphe-patches/commit/60f1140216bc653e262ade02a8e44f7fd64902b2))\n* **Proton VPN:** Incremental per-app split tunneling cache ([2891b11](https://github.com/ExcellentAutomation/morphe-patches/commit/2891b1158f09dde0f38380c7a5d5549472e0e16e))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.125.0/patches-1.125.0.mpp",
   "signature_download_url": "",
-  "version": "1.124.0"
+  "version": "1.125.0"
 }
