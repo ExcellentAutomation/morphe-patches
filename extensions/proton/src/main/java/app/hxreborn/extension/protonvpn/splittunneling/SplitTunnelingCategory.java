@@ -42,17 +42,7 @@ enum SplitTunnelingCategory {
     BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED),
     PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
     BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING("shopping", "Shopping", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_STRICT("shopping_strict", "Shopping strict", ApplicationInfo.CATEGORY_UNDEFINED),
-    // Comparison variants, fork trial: same detection, tighter layers,
-    // so the lists can be compared in-app before choosing one rule.
-    SHOPPING_V1("shopping_v1", "Shopping v1 current", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V2("shopping_v2", "Shopping v2 no billing", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V3("shopping_v3", "Shopping v3 exclude other cats", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V4("shopping_v4", "Shopping v4 tight keywords", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V5("shopping_v5", "Shopping v5 combined", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V6("shopping_v6", "Shopping v6 keywords", ApplicationInfo.CATEGORY_UNDEFINED),
-    SHOPPING_V6_NOKW("shopping_v6_nokw", "Shopping v6 no keywords", ApplicationInfo.CATEGORY_UNDEFINED),
+    // Shopping categories removed Dec 21, 2026, archived in fork notes.
     ASSISTANT("assistant", "Assistant", ApplicationInfo.CATEGORY_UNDEFINED),
     CALLS("calls", "Calls", ApplicationInfo.CATEGORY_UNDEFINED),
     // Combined keeps the original "health" id so saved selections carry over.

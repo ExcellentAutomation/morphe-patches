@@ -442,6 +442,29 @@ public final class SplitTunnelingRulesTest {
     }
 
     @Test
+    public void removingAnAppChangesTheFingerprint() {
+        install("com.example.removed", "Removed", ApplicationInfo.CATEGORY_UNDEFINED, true, true);
+        final String before = SplitTunnelingRules.appFingerprint(this.context.getPackageManager());
+        this.packages.removePackage("com.example.removed");
+
+        assertFalse(before.equals(SplitTunnelingRules.appFingerprint(this.context.getPackageManager())));
+    }
+
+    @Test
+    public void updatingAnAppChangesTheFingerprint() {
+        final String before = SplitTunnelingRules.appFingerprint(this.context.getPackageManager());
+        final PackageInfo updated = new PackageInfo();
+        updated.packageName = BANK_APP;
+        updated.versionCode = 2;
+        updated.lastUpdateTime = 123456789L;
+        updated.applicationInfo = new ApplicationInfo();
+        updated.applicationInfo.packageName = BANK_APP;
+        this.packages.installPackage(updated);
+
+        assertFalse(before.equals(SplitTunnelingRules.appFingerprint(this.context.getPackageManager())));
+    }
+
+    @Test
     public void cachedSnapshotKeepsCategoriesAndWords() {
         installBrowser("com.example.cachedbrowser", "Cached Browser");
         SplitTunnelingRules.installedApps(this.context);

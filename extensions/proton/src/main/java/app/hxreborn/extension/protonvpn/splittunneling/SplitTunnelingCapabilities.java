@@ -62,8 +62,6 @@ final class SplitTunnelingCapabilities {
 
     private static final String GEO_PROBE_URL = "geo:0,0?q=coffee";
 
-    private static final String TEL_PROBE_URL = "tel:+10000000000";
-
     private static final String IN_CALL_SERVICE_ACTION = "android.telecom.InCallService";
 
     private static final String CALL_SCREENING_SERVICE_ACTION = "android.telecom.CallScreeningService";
@@ -88,68 +86,6 @@ final class SplitTunnelingCapabilities {
     private static final String SAMSUNG_PAY_ISSUER_METADATA = "spay_sdk_api_level";
 
     private static final String MFOUNDRY_PACKAGE_PREFIX = "com.mfoundry.mb.";
-
-    private static final String GOOGLE_PAY_CHECKOUT_METADATA = "com.google.android.gms.wallet.api.enabled";
-
-    private static final String CHROMIUM_PAYMENT_METADATA = "org.chromium.default_payment_method_name";
-
-    // Play Billing is deliberately not a shopping signal: every
-    // subscription app carries it, so it flooded both shopping lists.
-    private static final String PLAY_BILLING_COMPONENT_PREFIX = "com.android.billingclient.";
-
-    // Any checkout, not only Google Pay: payment SDKs and the big retailers'
-    // own checkout components. Shopping still needs a shopping keyword as well,
-    // and banking apps are excluded, so payment SDKs alone do not open it.
-    private static final String[] CHECKOUT_SDK_PREFIXES = {
-        "com.stripe.",
-        "com.squareup.",
-        "com.adyen.",
-        "com.braintreepayments.",
-        "com.paypal.",
-        "com.checkout.",
-        "com.klarna.",
-        "com.affirm.",
-        "com.afterpay.",
-        "com.shopify."
-    };
-
-    private static final String[] SHOPPING_KEYWORDS = {
-        "shop", "shopping", "store", "mart", "market", "marketplace", "cart", "buy",
-        "delivery", "grocery", "groceries", "retail", "sale", "deals", "fashion",
-        "clothing", "shoes", "pharmacy", "food", "restaurant", "eats", "menu",
-        "pickup", "takeout", "tickets"
-    };
-
-    // Tight keywords for the v4/v5 comparison variants: loose words
-    // (buy, sale, deals, food, eats, menu, tickets) removed.
-    private static final String[] SHOPPING_KEYWORDS_TIGHT = {
-        "shop", "shopping", "store", "mart", "market", "marketplace", "cart",
-        "delivery", "grocery", "groceries", "retail", "fashion",
-        "clothing", "shoes", "pharmacy", "restaurant", "pickup", "takeout"
-    };
-
-    private static final String ASSIST_ACTION = "android.intent.action.ASSIST";
-
-    private static final String VOICE_COMMAND_ACTION = "android.intent.action.VOICE_COMMAND";
-
-    private static final String VOICE_INTERACTION_SERVICE_ACTION =
-            "android.service.voice.VoiceInteractionService";
-
-    private static final String RECOGNITION_SERVICE_ACTION = "android.speech.RecognitionService";
-
-    private static final String ENGAGE_SHOPPING_ACTION =
-            "com.google.android.engage.action.shopping.PUBLISH_SHOPPING_CART";
-
-    private static final String CHROMIUM_PAY_ACTION = "org.chromium.intent.action.PAY";
-
-    private static final String[] COMMERCE_VOCAB = {
-        "shop", "store", "cart", "order", "product", "buying", "wishlist",
-        "marketplace", "storefront"
-    };
-
-    private static final String[] LABEL_PACKAGE_KEYWORDS = {
-        "shop", "shopping", "store", "mart", "market", "cart"
-    };
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
 
@@ -253,8 +189,7 @@ final class SplitTunnelingCapabilities {
         markAssistantApps(detected, packageManager);
         markCallApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthAndVideoApps(detected, words, packageManager, selectableApps,
-                externalPaymentApps(packageManager), harvestWords);
+        markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords);
         return new Detection(detected, words);
     }
 
@@ -330,16 +265,12 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    // Calls signal only, no keywords: tel link handlers (dialer and VoIP
-    // apps registering tel:), in-call, call screening, and telecom
-    // connection services. Service bind permissions are checked in the
-    // per-app pass. Dialer role holders handle tel: links, so no
-    // RoleManager read is needed.
+    // Calls signal only, no keywords and no tel: handler leg: tel:
+    // handlers flooded the list with apps that merely open dial links.
+    // Only telecom services count: in-call, call screening, and
+    // connection (VoIP) services. Bind permissions checked per-app.
     private static void markCallApps(Map<String, Set<SplitTunnelingCategory>> detected,
             PackageManager packageManager) {
-        markOpeners(detected, packageManager, SplitTunnelingCategory.CALLS,
-                Arrays.asList(new Intent(Intent.ACTION_DIAL, Uri.parse(TEL_PROBE_URL)),
-                        new Intent(Intent.ACTION_VIEW, Uri.parse(TEL_PROBE_URL))));
         for (String action : Arrays.asList(IN_CALL_SERVICE_ACTION, CALL_SCREENING_SERVICE_ACTION,
                 CONNECTION_SERVICE_ACTION)) {
             for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
@@ -349,29 +280,6 @@ final class SplitTunnelingCapabilities {
                 }
             }
         }
-    }
-
-    // External payment evidence readable on-device: apps handling the
-    // engage shopping-cart or Chromium PAY actions. An app's own <queries>
-    // declarations are not readable through PackageManager, so Afterpay/
-    // Klarna-style query evidence cannot be used here.
-    private static Set<String> externalPaymentApps(PackageManager packageManager) {
-        final Set<String> packages = new HashSet<>();
-        for (String action : Arrays.asList(ENGAGE_SHOPPING_ACTION, CHROMIUM_PAY_ACTION)) {
-            for (ResolveInfo resolved : packageManager.queryIntentActivities(new Intent(action),
-                    PackageManager.MATCH_ALL)) {
-                if (resolved.activityInfo != null) {
-                    packages.add(resolved.activityInfo.packageName);
-                }
-            }
-            for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
-                    PackageManager.MATCH_ALL)) {
-                if (resolved.serviceInfo != null) {
-                    packages.add(resolved.serviceInfo.packageName);
-                }
-            }
-        }
-        return packages;
     }
 
     private static boolean registersPayment(PackageManager packageManager, ServiceInfo service) {
@@ -408,7 +316,7 @@ final class SplitTunnelingCapabilities {
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
-            List<ApplicationInfo> selectableApps, Set<String> externalPaymentApps, boolean harvestWords) {
+            List<ApplicationInfo> selectableApps, boolean harvestWords) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -446,71 +354,11 @@ final class SplitTunnelingCapabilities {
                 if (isCallApp(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.CALLS);
                 }
-                if (!isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
-                    markShoppingVariants(detected, info, packageInfo, packageManager,
-                            externalPaymentApps.contains(info.packageName));
-                }
                 if (harvestWords) {
                     wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
                 }
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
-            }
-        }
-    }
-
-    // Shopping plus five comparison variants (fork trial):
-    // v1 current rule, v2 no billing-component signal, v3 v1 excluding
-    // apps in any other category, v4 tight label/package keywords only,
-    // v5 v2+v3+v4 combined. Existing Shopping/Shopping strict unchanged.
-    private static void markShoppingVariants(Map<String, Set<SplitTunnelingCategory>> detected,
-            ApplicationInfo info, PackageInfo packageInfo, PackageManager packageManager,
-            boolean externalPaymentEvidence) {
-        final boolean keyword = hasShoppingKeyword(info, packageInfo, packageManager,
-                SHOPPING_KEYWORDS, true);
-        final boolean tightKeyword = hasShoppingKeyword(info, packageInfo, packageManager,
-                SHOPPING_KEYWORDS_TIGHT, false);
-        final boolean checkout = hasCheckout(info, packageInfo, true, true);
-        final boolean checkoutNoBilling = hasCheckout(info, packageInfo, true, false);
-        final boolean otherCategory = inOtherCategory(detected, info);
-        if (keyword && checkout) {
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING);
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V1);
-            if (!otherCategory) {
-                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V3);
-            }
-        }
-        if (keyword && hasCheckout(info, packageInfo, false, true)) {
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_STRICT);
-        }
-        if (keyword && checkoutNoBilling) {
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V2);
-        }
-        if (tightKeyword && checkout) {
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V4);
-        }
-        if (tightKeyword && checkoutNoBilling && !otherCategory) {
-            mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V5);
-        }
-        // v6 from the seven-retailer manifest comparison: distinct payment
-        // signal types plus commerce vocabulary in components, or strong
-        // payment evidence plus external payment action handling.
-        // Exclusion is narrow (manifest category, system, banking gated
-        // by caller): broad other-category exclusion missed real retailers
-        // that also declare e.g. Health Connect read permissions or handle
-        // browser/email/map links, which says nothing about shopping.
-        if (!excludedFromShoppingV6(info)) {
-            final int paymentScore = paymentScore(info, packageInfo);
-            if ((paymentScore >= 1 && hasCommerceVocab(info, packageInfo, packageManager))
-                    || (paymentScore >= 2 && externalPaymentEvidence)) {
-                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6);
-            }
-            // No keyword/vocab leg, same payment evidence as v6 keywords
-            // (any payment signal type: Google Pay, Chromium, payment
-            // component, named payment SDK, wallet component), so this
-            // list is a superset and the comparison isolates keywords.
-            if (paymentScore >= 1) {
-                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6_NOKW);
             }
         }
     }
@@ -579,133 +427,6 @@ final class SplitTunnelingCapabilities {
         if (services != null) {
             for (ServiceInfo service : services) {
                 if (permission.equals(service.permission)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static int paymentScore(ApplicationInfo info, PackageInfo packageInfo) {
-        int score = 0;
-        if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
-            score++;
-        }
-        if (info.metaData != null && info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)) {
-            score++;
-        }
-        if (hasPaymentComponent(packageInfo)) {
-            score++;
-        }
-        if (matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
-            score++;
-        }
-        if (hasComponentWord(packageInfo, "wallet")) {
-            score++;
-        }
-        return score;
-    }
-
-    // Payment, checkout, or pay-word component, Play Billing excluded.
-    private static boolean hasPaymentComponent(PackageInfo packageInfo) {
-        return hasPaymentComponent(packageInfo.activities)
-                || hasPaymentComponent(packageInfo.services)
-                || hasPaymentComponent(packageInfo.receivers)
-                || hasPaymentComponent(packageInfo.providers);
-    }
-
-    private static boolean hasPaymentComponent(ComponentInfo[] components) {
-        if (components != null) {
-            for (ComponentInfo component : components) {
-                if (component.name != null
-                        && !component.name.startsWith(PLAY_BILLING_COMPONENT_PREFIX)) {
-                    final String name = component.name.toLowerCase(Locale.ROOT);
-                    if (name.contains("payment") || name.contains("checkout")
-                            || name.contains("tapandpay")) {
-                        return true;
-                    }
-                    final Set<String> words = new HashSet<>();
-                    addWords(words, component.name);
-                    if (words.contains("pay") || words.contains("upi")) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasComponentWord(PackageInfo packageInfo, String word) {
-        final Set<String> words = new HashSet<>();
-        addComponentWords(words, packageInfo.activities);
-        addComponentWords(words, packageInfo.services);
-        addComponentWords(words, packageInfo.receivers);
-        addComponentWords(words, packageInfo.providers);
-        return words.contains(word);
-    }
-
-    private static boolean hasCommerceVocab(ApplicationInfo info, PackageInfo packageInfo,
-            PackageManager packageManager) {
-        final Set<String> componentWords = new HashSet<>();
-        addComponentWords(componentWords, packageInfo.activities);
-        addComponentWords(componentWords, packageInfo.services);
-        addComponentWords(componentWords, packageInfo.receivers);
-        addComponentWords(componentWords, packageInfo.providers);
-        for (String vocab : COMMERCE_VOCAB) {
-            if (componentWords.contains(vocab)) {
-                return true;
-            }
-        }
-        final Set<String> words = new HashSet<>();
-        addWords(words, info.packageName);
-        addWords(words, String.valueOf(info.loadLabel(packageManager)));
-        for (String word : words) {
-            if (word.contains("mart")) {
-                return true;
-            }
-            for (String keyword : LABEL_PACKAGE_KEYWORDS) {
-                if (word.startsWith(keyword)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    // v6 exclusion only: a declared manifest category (game, video,
-    // social, news, etc.) or a system app. Detected probe/health/etc.
-    // categories do not exclude; large retailer apps routinely declare
-    // unrelated permissions and link handlers.
-    private static boolean excludedFromShoppingV6(ApplicationInfo info) {
-        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                        && info.category != ApplicationInfo.CATEGORY_UNDEFINED)
-                || (info.flags & (ApplicationInfo.FLAG_SYSTEM
-                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
-    }
-
-    // Any manifest category, or a detected non-shopping category
-    // (browsers, email, messaging, maps, NFC payments, banking,
-    // health, cast/PiP video, system apps), counts as another category for v3/v5.
-    private static boolean inOtherCategory(Map<String, Set<SplitTunnelingCategory>> detected,
-            ApplicationInfo info) {
-        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                        && info.category != ApplicationInfo.CATEGORY_UNDEFINED)
-                || (info.flags & (ApplicationInfo.FLAG_SYSTEM
-                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
-            return true;
-        }
-        final Set<SplitTunnelingCategory> categories = detected.get(info.packageName);
-        if (categories != null) {
-            for (SplitTunnelingCategory category : categories) {
-                if (category != SplitTunnelingCategory.SHOPPING
-                        && category != SplitTunnelingCategory.SHOPPING_STRICT
-                        && category != SplitTunnelingCategory.SHOPPING_V1
-                        && category != SplitTunnelingCategory.SHOPPING_V2
-                        && category != SplitTunnelingCategory.SHOPPING_V3
-                        && category != SplitTunnelingCategory.SHOPPING_V4
-                        && category != SplitTunnelingCategory.SHOPPING_V5
-                        && category != SplitTunnelingCategory.SHOPPING_V6
-                        && category != SplitTunnelingCategory.SHOPPING_V6_NOKW) {
                     return true;
                 }
             }
@@ -811,87 +532,6 @@ final class SplitTunnelingCapabilities {
         }
         for (ActivityInfo activity : packageInfo.activities) {
             if ((activity.flags & FLAG_SUPPORTS_PICTURE_IN_PICTURE) != 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isDetected(Map<String, Set<SplitTunnelingCategory>> detected, String packageName,
-            SplitTunnelingCategory category) {
-        final Set<SplitTunnelingCategory> categories = detected.get(packageName);
-        return categories != null && categories.contains(category);
-    }
-
-    // Strict shopping excludes every named payment SDK: only the Google Pay
-    // and Chromium payment flags and own checkout, payment, or billing
-    // components count there.
-    private static boolean hasCheckout(ApplicationInfo info, PackageInfo packageInfo, boolean namedSdks,
-            boolean includeBilling) {
-        if (info.metaData != null && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
-                || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA))) {
-            return true;
-        }
-        if (namedSdks && matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
-            return true;
-        }
-        // Retailers with their own checkout name a component for it. Strict
-        // shopping skips named SDK components, so a payment sheet from a
-        // named SDK cannot count through the payment word.
-        return hasCheckoutComponent(packageInfo.activities, namedSdks, includeBilling)
-                || hasCheckoutComponent(packageInfo.services, namedSdks, includeBilling)
-                || hasCheckoutComponent(packageInfo.receivers, namedSdks, includeBilling)
-                || hasCheckoutComponent(packageInfo.providers, namedSdks, includeBilling);
-    }
-
-    private static boolean hasCheckoutComponent(ComponentInfo[] components, boolean namedSdks,
-            boolean includeBilling) {
-        if (components != null) {
-            for (ComponentInfo component : components) {
-                if (component.name != null
-                        && !component.name.startsWith(PLAY_BILLING_COMPONENT_PREFIX)
-                        && (namedSdks || !matchesPrefix(component.name, CHECKOUT_SDK_PREFIXES))) {
-                    final String name = component.name.toLowerCase(Locale.ROOT);
-                    if (name.contains("checkout") || name.contains("payment")
-                            || (includeBilling && name.contains("billing"))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    // Keyword guard, generic only: a label or package word starting with a
-    // shopping keyword (or containing "mart", as in a big-box name), or a
-    // component word that is a shopping keyword. Checkout, payment, and
-    // billing are not keywords, so a checkout component cannot supply its own keyword;
-    // a cart, deals, grocery, pickup, or similar component can.
-    private static boolean hasShoppingKeyword(ApplicationInfo info, PackageInfo packageInfo,
-            PackageManager packageManager, String[] keywords, boolean componentKeywords) {
-        final Set<String> words = new HashSet<>();
-        addWords(words, info.packageName);
-        addWords(words, String.valueOf(info.loadLabel(packageManager)));
-        for (String word : words) {
-            if (word.contains("mart")) {
-                return true;
-            }
-            for (String keyword : keywords) {
-                if (word.startsWith(keyword)) {
-                    return true;
-                }
-            }
-        }
-        if (!componentKeywords) {
-            return false;
-        }
-        final Set<String> componentWords = new HashSet<>();
-        addComponentWords(componentWords, packageInfo.activities);
-        addComponentWords(componentWords, packageInfo.services);
-        addComponentWords(componentWords, packageInfo.receivers);
-        addComponentWords(componentWords, packageInfo.providers);
-        for (String keyword : keywords) {
-            if (componentWords.contains(keyword)) {
                 return true;
             }
         }

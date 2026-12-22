@@ -56,6 +56,8 @@ public final class SplitTunnelingRules {
 
     private static final AtomicBoolean REFRESHING = new AtomicBoolean();
 
+    private static final AtomicBoolean WARMING = new AtomicBoolean();
+
     // The whole installed-app snapshot (selectable apps, labels,
     // detected categories, harvested keywords) is cached in app-private
     // storage and refreshed only when any installed package is added,
@@ -65,7 +67,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 2;
+    private static final int KEYWORD_CACHE_SCHEMA = 3;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -83,12 +85,42 @@ public final class SplitTunnelingRules {
         if (!SplitTunnelingRuleSettings.isActive()) {
             return selected;
         }
+        warmCacheInBackground();
 
         final Context context = Utils.getContext();
         if (context == null) {
             return selected;
         }
         return withMatchingApps(context, selected);
+    }
+
+    // Warm snapshot and icons in background at earliest existing hooks
+    // (VPN config read, split tunneling screen summaries, settings row).
+    // No safe app-start fingerprint in existing patch, so this is the
+    // earliest reachable point without touching native apps list.
+    public static void warmCacheInBackground() {
+        final Context context = Utils.getContext();
+        if (context != null) {
+            warmCacheInBackground(context.getApplicationContext());
+        }
+    }
+
+    static void warmCacheInBackground(Context context) {
+        if (!WARMING.compareAndSet(false, true)) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                final List<SplitTunnelingApp> apps = installedApps(context);
+                for (SplitTunnelingApp app : apps) {
+                    SplitTunnelingIconCache.icon(context, app.packageName);
+                }
+            } catch (RuntimeException ex) {
+                Log.w(VpnSettings.LOG_TAG, "Split tunneling cache warm failed", ex);
+            } finally {
+                WARMING.set(false);
+            }
+        }, REFRESH_THREAD_NAME).start();
     }
 
     static List<String> withMatchingApps(Context context, List<String> selected) {
