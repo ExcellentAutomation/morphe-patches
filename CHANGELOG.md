@@ -1,3 +1,16 @@
+## [1.126.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.1...v1.126.0) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Do not trust MATCH_SYSTEM_ONLY for System detection ([a83bd8d](https://github.com/ExcellentAutomation/morphe-patches/commit/a83bd8d4f6d07bd269ad09d358d78157f84c0481))
+* **Proton VPN:** Remove duplicate readDetection overloads ([3081fcb](https://github.com/ExcellentAutomation/morphe-patches/commit/3081fcbcebd61f1797936e193d7d8827eed84a58))
+* **Proton VPN:** True launcher only, robust System detection ([e050939](https://github.com/ExcellentAutomation/morphe-patches/commit/e0509390e759bdcafa88a287cbe257336a766c57))
+* **Proton VPN:** Use != in host signer ternary for checkstyle ([0635e1d](https://github.com/ExcellentAutomation/morphe-patches/commit/0635e1d8fde0218d40250ec57cdd45837a5f3416))
+
+### New Features
+
+* **Proton VPN:** Add Morphed split tunneling category ([e24c4a2](https://github.com/ExcellentAutomation/morphe-patches/commit/e24c4a2deebe97df4117efcad6c86c276e430be0))
+
 ## [1.125.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.0...v1.125.1) (2026-12-22)
 
 ### Bug Fixes
