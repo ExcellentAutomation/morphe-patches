@@ -80,19 +80,6 @@ public final class SplitTunnelingRules {
 
     private static Map<String, CachedEntry> cachedEntries;
 
-    private static final class CachedEntry {
-
-        private final String key;
-
-        private final SplitTunnelingApp app;
-
-        private CachedEntry(String key, SplitTunnelingApp app) {
-            this.key = key;
-            this.app = app;
-        }
-
-    }
-
     private SplitTunnelingRules() {
 
     }
@@ -401,6 +388,19 @@ public final class SplitTunnelingRules {
 
     private static int applicationCategory(ApplicationInfo info) {
         return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ? info.category : ApplicationInfo.CATEGORY_UNDEFINED;
+    }
+
+    private static final class CachedEntry {
+
+        private final String key;
+
+        private final SplitTunnelingApp app;
+
+        private CachedEntry(String key, SplitTunnelingApp app) {
+            this.key = key;
+            this.app = app;
+        }
+
     }
 
 }
