@@ -27,6 +27,7 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -58,7 +59,7 @@ import app.hxreborn.extension.protonvpn.settings.VpnSettings;
 // loading full icons through the package manager.
 final class SplitTunnelingIconCache {
 
-    private static final int SCHEMA = 1;
+    private static final int SCHEMA = 2;
 
     private static final String DIR_NAME = "split_tunneling_icons";
 
@@ -84,27 +85,33 @@ final class SplitTunnelingIconCache {
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
-    private static String fingerprint;
+    private static Map<String, String> entryKeys;
 
     private SplitTunnelingIconCache() {
 
     }
 
-    // Called with the current fingerprint before icons are read. A
-    // changed fingerprint clears memory and disk icons once.
+    // Called with current per-app entry keys before icons are read.
+    // Only added, updated, or removed apps lose their cached icon;
+    // unchanged apps keep memory and disk icons.
     @WorkerThread
-    static synchronized void useFingerprint(Context context, String current) {
-        if (current.equals(fingerprint)) {
+    static synchronized void useEntries(Context context, Map<String, String> current) {
+        if (current.equals(entryKeys)) {
             return;
         }
-        fingerprint = current;
-        MEMORY.clear();
         final File dir = new File(context.getFilesDir(), DIR_NAME);
-        if (current.equals(readFingerprint(dir))) {
-            return;
+        final Map<String, String> stored = readEntryKeys(dir);
+        for (Map.Entry<String, String> entry : stored.entrySet()) {
+            if (!entry.getValue().equals(current.get(entry.getKey()))) {
+                MEMORY.remove(entry.getKey());
+                final File file = new File(dir, entry.getKey() + ".png");
+                if (file.isFile() && !file.delete()) {
+                    Log.w(VpnSettings.LOG_TAG, "Stale cached icon could not be deleted: " + file.getName());
+                }
+            }
         }
-        deleteIcons(dir);
-        writeFingerprint(dir, current);
+        entryKeys = new HashMap<>(current);
+        writeEntryKeys(dir, current);
     }
 
     @AnyThread
@@ -199,28 +206,33 @@ final class SplitTunnelingIconCache {
         }
     }
 
-    private static String readFingerprint(File dir) {
+    private static Map<String, String> readEntryKeys(File dir) {
+        final Map<String, String> keys = new HashMap<>();
         final File file = new File(dir, FINGERPRINT_FILE);
         if (!file.isFile()) {
-            return null;
+            return keys;
         }
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             if (!String.valueOf(SCHEMA).equals(reader.readLine())) {
-                return null;
+                // Schema bump: every icon is stale.
+                deleteIcons(dir);
+                return keys;
             }
-            final StringBuilder block = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
-                block.append(line).append('\n');
+                final int split = line.indexOf('\t');
+                if (split > 0) {
+                    keys.put(line.substring(0, split), line.substring(split + 1));
+                }
             }
-            return block.toString();
+            return keys;
         } catch (IOException ex) {
-            Log.w(VpnSettings.LOG_TAG, "Icon cache fingerprint could not be read", ex);
-            return null;
+            Log.w(VpnSettings.LOG_TAG, "Icon cache entry keys could not be read", ex);
+            return keys;
         }
     }
 
-    private static void writeFingerprint(File dir, String current) {
+    private static void writeEntryKeys(File dir, Map<String, String> current) {
         try {
             if (!dir.isDirectory() && !dir.mkdirs()) {
                 return;
@@ -228,10 +240,15 @@ final class SplitTunnelingIconCache {
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(new File(dir, FINGERPRINT_FILE)))) {
                 writer.write(String.valueOf(SCHEMA));
                 writer.newLine();
-                writer.write(current);
+                for (Map.Entry<String, String> entry : current.entrySet()) {
+                    writer.write(entry.getKey());
+                    writer.write('\t');
+                    writer.write(entry.getValue());
+                    writer.newLine();
+                }
             }
         } catch (IOException ex) {
-            Log.w(VpnSettings.LOG_TAG, "Icon cache fingerprint could not be saved", ex);
+            Log.w(VpnSettings.LOG_TAG, "Icon cache entry keys could not be saved", ex);
         }
     }
 

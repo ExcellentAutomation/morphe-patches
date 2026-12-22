@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -67,7 +68,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 3;
+    private static final int KEYWORD_CACHE_SCHEMA = 4;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -76,6 +77,21 @@ public final class SplitTunnelingRules {
     private static String cachedFingerprint;
 
     private static List<SplitTunnelingApp> cachedApps;
+
+    private static Map<String, CachedEntry> cachedEntries;
+
+    private static final class CachedEntry {
+
+        private final String key;
+
+        private final SplitTunnelingApp app;
+
+        private CachedEntry(String key, SplitTunnelingApp app) {
+            this.key = key;
+            this.app = app;
+        }
+
+    }
 
     private SplitTunnelingRules() {
 
@@ -184,40 +200,62 @@ public final class SplitTunnelingRules {
 
     static synchronized List<SplitTunnelingApp> installedApps(Context context) {
         final PackageManager packageManager = context.getPackageManager();
-        final String fingerprint = appFingerprint(packageManager);
-        SplitTunnelingIconCache.useFingerprint(context, fingerprint);
+        final Map<String, String> keys = entryKeys(packageManager);
+        final String fingerprint = fingerprintOf(keys);
         if (fingerprint.equals(cachedFingerprint) && cachedApps != null) {
             return cachedApps;
         }
-        final List<SplitTunnelingApp> cached = readAppCache(context, fingerprint);
-        if (cached != null) {
-            cachedFingerprint = fingerprint;
-            cachedApps = cached;
-            return cached;
+        if (cachedEntries == null) {
+            cachedEntries = readAppCache(context);
         }
         final List<ApplicationInfo> selectable = new ArrayList<>();
+        final List<ApplicationInfo> changed = new ArrayList<>();
         for (ApplicationInfo info : packageManager
             .getInstalledApplications(PackageManager.GET_META_DATA)) {
             if (isSelectable(context, packageManager, info.packageName)) {
                 selectable.add(info);
+                final CachedEntry entry = cachedEntries.get(info.packageName);
+                if (entry == null || !entry.key.equals(keys.get(info.packageName))) {
+                    changed.add(info);
+                }
             }
         }
-        final SplitTunnelingCapabilities.Detection detection = SplitTunnelingCapabilities
-            .readDetection(packageManager, selectable, true);
+        // Only added or updated apps are redetected and reharvested.
+        // Unchanged entries are reused as-is, removed apps drop out
+        // because they are no longer selectable, and icons sync the
+        // same way per app.
+        final SplitTunnelingCapabilities.Detection detection = changed.isEmpty()
+                ? new SplitTunnelingCapabilities.Detection(
+                        Collections.emptyMap(), Collections.emptyMap())
+                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true);
+        final Map<String, String> selectableKeys = new HashMap<>();
+        final Map<String, CachedEntry> entries = new HashMap<>();
         final List<SplitTunnelingApp> apps = new ArrayList<>();
         for (ApplicationInfo info : selectable) {
-            final String label = packageManager.getApplicationLabel(info).toString();
-            final Set<String> words = new HashSet<>();
-            final Set<String> detectedWords = detection.words.get(info.packageName);
-            if (detectedWords != null) {
-                words.addAll(detectedWords);
+            final String key = keys.get(info.packageName);
+            selectableKeys.put(info.packageName, key);
+            final CachedEntry entry = cachedEntries.get(info.packageName);
+            final SplitTunnelingApp app;
+            if (entry != null && entry.key.equals(key)) {
+                app = entry.app;
+            } else {
+                final String label = packageManager.getApplicationLabel(info).toString();
+                final Set<String> words = new HashSet<>();
+                final Set<String> detectedWords = detection.words.get(info.packageName);
+                if (detectedWords != null) {
+                    words.addAll(detectedWords);
+                }
+                SplitTunnelingCapabilities.addWords(words, label);
+                app = new SplitTunnelingApp(info.packageName, label, applicationCategory(info),
+                        detectedCategories(detection.categories, info.packageName), words);
             }
-            SplitTunnelingCapabilities.addWords(words, label);
-            apps.add(new SplitTunnelingApp(info.packageName, label, applicationCategory(info),
-                    detectedCategories(detection.categories, info.packageName), words));
+            entries.put(info.packageName, new CachedEntry(key, app));
+            apps.add(app);
         }
+        SplitTunnelingIconCache.useEntries(context, selectableKeys);
         Collections.sort(apps, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.label, right.label));
-        writeAppCache(context, fingerprint, apps);
+        writeAppCache(context, entries);
+        cachedEntries = entries;
         cachedFingerprint = fingerprint;
         cachedApps = apps;
         return apps;
@@ -235,62 +273,76 @@ public final class SplitTunnelingRules {
     // One bulk read instead of a getPackageInfo call per app. Any
     // install, removal, update, enable, or disable changes it.
     static String appFingerprint(PackageManager packageManager) {
-        final List<PackageInfo> packages = new ArrayList<>(packageManager.getInstalledPackages(0));
-        Collections.sort(packages, (left, right) -> left.packageName.compareTo(right.packageName));
-        final StringBuilder fingerprint = new StringBuilder();
-        fingerprint.append(Locale.getDefault().toLanguageTag()).append('\n');
-        for (PackageInfo info : packages) {
+        return fingerprintOf(entryKeys(packageManager));
+    }
+
+    // Per-app entry key: package, version, last update time, enabled
+    // state, and locale. Only an app whose key changed is rebuilt.
+    static Map<String, String> entryKeys(PackageManager packageManager) {
+        final String locale = Locale.getDefault().toLanguageTag();
+        final Map<String, String> keys = new HashMap<>();
+        for (PackageInfo info : packageManager.getInstalledPackages(0)) {
             final long versionCode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
                     ? info.getLongVersionCode() : info.versionCode;
             final boolean enabled = info.applicationInfo == null || info.applicationInfo.enabled;
-            fingerprint.append(info.packageName).append(':').append(versionCode).append(':')
-                    .append(info.lastUpdateTime).append(':').append(enabled ? 1 : 0).append('\n');
+            keys.put(info.packageName, info.packageName + ':' + versionCode + ':'
+                    + info.lastUpdateTime + ':' + (enabled ? 1 : 0) + ':' + locale);
+        }
+        return keys;
+    }
+
+    private static String fingerprintOf(Map<String, String> keys) {
+        final List<String> sorted = new ArrayList<>(keys.values());
+        Collections.sort(sorted);
+        final StringBuilder fingerprint = new StringBuilder();
+        for (String key : sorted) {
+            fingerprint.append(key).append('\n');
         }
         return fingerprint.toString();
     }
 
     // Cache line per selectable app:
-    // package \t manifestCategory \t detectedIds \t label \t words
-    // Labels and words cannot contain tabs or newlines from the
-    // package manager in practice; tabs are stripped on write.
-    private static List<SplitTunnelingApp> readAppCache(Context context, String fingerprint) {
+    // entryKey \t package \t manifestCategory \t detectedIds \t label \t words
+    // A schema mismatch returns no entries, forcing a full rebuild
+    // when detection or word extraction rules change.
+    private static Map<String, CachedEntry> readAppCache(Context context) {
+        final Map<String, CachedEntry> entries = new HashMap<>();
         final File file = new File(context.getFilesDir(), KEYWORD_CACHE_FILE);
         if (!file.isFile()) {
-            return null;
+            return entries;
         }
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            if (!String.valueOf(KEYWORD_CACHE_SCHEMA).equals(reader.readLine())
-                    || !fingerprint.equals(readBlock(reader))) {
-                return null;
+            if (!String.valueOf(KEYWORD_CACHE_SCHEMA).equals(reader.readLine())) {
+                return entries;
             }
-            final List<SplitTunnelingApp> apps = new ArrayList<>();
             String line;
             while ((line = reader.readLine()) != null) {
                 final String[] fields = line.split("\t", -1);
-                if (fields.length != 5) {
-                    return null;
+                if (fields.length != 6) {
+                    return new HashMap<>();
                 }
                 final Set<SplitTunnelingCategory> detected = EnumSet.noneOf(SplitTunnelingCategory.class);
-                if (!fields[2].isEmpty()) {
-                    for (String id : fields[2].split(",")) {
+                if (!fields[3].isEmpty()) {
+                    for (String id : fields[3].split(",")) {
                         final SplitTunnelingCategory category = categoryById(id);
                         if (category == null) {
-                            return null;
+                            return new HashMap<>();
                         }
                         detected.add(category);
                     }
                 }
                 final Set<String> words = new HashSet<>();
-                if (!fields[4].isEmpty()) {
-                    Collections.addAll(words, fields[4].split(","));
+                if (!fields[5].isEmpty()) {
+                    Collections.addAll(words, fields[5].split(","));
                 }
-                apps.add(new SplitTunnelingApp(fields[0], fields[3],
-                        Integer.parseInt(fields[1]), detected, words));
+                final SplitTunnelingApp app = new SplitTunnelingApp(fields[1], fields[4],
+                        Integer.parseInt(fields[2]), detected, words);
+                entries.put(fields[1], new CachedEntry(fields[0], app));
             }
-            return apps;
+            return entries;
         } catch (IOException | NumberFormatException ex) {
             Log.w(VpnSettings.LOG_TAG, "App cache could not be read, detecting again", ex);
-            return null;
+            return new HashMap<>();
         }
     }
 
@@ -303,28 +355,19 @@ public final class SplitTunnelingRules {
         return null;
     }
 
-    // Fingerprint block ends with a blank line in the cache file.
-    private static String readBlock(BufferedReader reader) throws IOException {
-        final StringBuilder block = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null && !line.isEmpty()) {
-            block.append(line).append('\n');
-        }
-        return block.toString();
-    }
-
-    private static void writeAppCache(Context context, String fingerprint, List<SplitTunnelingApp> apps) {
+    private static void writeAppCache(Context context, Map<String, CachedEntry> entries) {
         final File file = new File(context.getFilesDir(), KEYWORD_CACHE_FILE);
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
             writer.write(String.valueOf(KEYWORD_CACHE_SCHEMA));
             writer.newLine();
-            writer.write(fingerprint);
-            writer.newLine();
-            for (SplitTunnelingApp app : apps) {
+            for (CachedEntry entry : entries.values()) {
+                final SplitTunnelingApp app = entry.app;
                 final List<String> ids = new ArrayList<>();
                 for (SplitTunnelingCategory category : app.detected) {
                     ids.add(category.id);
                 }
+                writer.write(entry.key);
+                writer.write('\t');
                 writer.write(app.packageName);
                 writer.write('\t');
                 writer.write(String.valueOf(app.category));

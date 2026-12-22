@@ -22,6 +22,7 @@ package app.hxreborn.extension.protonvpn.splittunneling;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -30,7 +31,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -479,6 +482,49 @@ public final class SplitTunnelingRulesTest {
             }
         }
         throw new AssertionError("Cached browser app missing from snapshot");
+    }
+
+    @Test
+    public void updatingOneAppRebuildsOnlyThatCacheEntry() {
+        final Map<String, SplitTunnelingApp> before = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        final PackageInfo updated = new PackageInfo();
+        updated.packageName = BANK_APP;
+        updated.versionCode = 2;
+        updated.lastUpdateTime = 123456789L;
+        updated.applicationInfo = new ApplicationInfo();
+        updated.applicationInfo.packageName = BANK_APP;
+        updated.applicationInfo.nonLocalizedLabel = BANK_APP;
+        updated.requestedPermissions = new String[] { Manifest.permission.INTERNET };
+        updated.requestedPermissionsFlags = new int[] { PackageInfo.REQUESTED_PERMISSION_GRANTED };
+        this.packages.installPackage(updated);
+
+        final Map<String, SplitTunnelingApp> after = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        assertNotSame(before.get(BANK_APP), after.get(BANK_APP));
+        assertSame(before.get(PICKED_APP), after.get(PICKED_APP));
+        assertSame(before.get(GAME_APP), after.get(GAME_APP));
+    }
+
+    @Test
+    public void removingAnAppDropsItsCacheEntry() {
+        install("com.example.dropped", "Dropped", ApplicationInfo.CATEGORY_UNDEFINED, true, true);
+        final Map<String, SplitTunnelingApp> before = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        this.packages.removePackage("com.example.dropped");
+
+        final Map<String, SplitTunnelingApp> after = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        assertFalse(after.containsKey("com.example.dropped"));
+        assertSame(before.get(PICKED_APP), after.get(PICKED_APP));
+    }
+
+    private static Map<String, SplitTunnelingApp> byPackage(List<SplitTunnelingApp> apps) {
+        final Map<String, SplitTunnelingApp> byPackage = new HashMap<>();
+        for (SplitTunnelingApp app : apps) {
+            byPackage.put(app.packageName, app);
+        }
+        return byPackage;
     }
 
     private Context failingPackageManager() {
