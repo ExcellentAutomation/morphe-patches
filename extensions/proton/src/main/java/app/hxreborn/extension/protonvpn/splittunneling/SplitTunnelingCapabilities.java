@@ -380,7 +380,7 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
-                if (isAssistantApp(info, packageInfo, packageManager)) {
+                if (isAssistantApp(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.ASSISTANT);
                 }
                 if (!isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
@@ -447,8 +447,7 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    private static boolean isAssistantApp(ApplicationInfo info, PackageInfo packageInfo,
-            PackageManager packageManager) {
+    private static boolean isAssistantApp(PackageInfo packageInfo) {
         return hasComponentNameContaining(packageInfo.services, "voiceinteractionservice")
                 || hasComponentNameContaining(packageInfo.services, "recognitionservice")
                 || hasServicePermission(packageInfo.services,
