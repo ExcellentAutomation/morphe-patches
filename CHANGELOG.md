@@ -1,3 +1,13 @@
+## [1.124.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.1...v1.124.0) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Restore assistant action constants ([765068d](https://github.com/ExcellentAutomation/morphe-patches/commit/765068da8bd46491477ae5956ecd045bfc6b2ba5))
+
+### New Features
+
+* **Proton VPN:** Remove Shopping, refine Calls, warm cache early ([fef6a0e](https://github.com/ExcellentAutomation/morphe-patches/commit/fef6a0e776b61344a822a9168e76b3a3c9ef44cc))
+
 ## [1.123.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.0...v1.123.1) (2026-12-22)
 
 ### Bug Fixes
