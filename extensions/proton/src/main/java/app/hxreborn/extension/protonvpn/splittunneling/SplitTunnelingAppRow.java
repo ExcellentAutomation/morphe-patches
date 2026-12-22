@@ -21,11 +21,13 @@
 package app.hxreborn.extension.protonvpn.splittunneling;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.annotation.UiThread;
 
 import app.hxreborn.extension.proton.theme.PatchesTheme;
 
@@ -62,9 +64,15 @@ final class SplitTunnelingAppRow extends LinearLayout {
         addView(this.name, nameParams);
     }
 
+    @UiThread
     void bind(SplitTunnelingApp app) {
         this.name.setText(app.label);
-        this.icon.setImageDrawable(SplitTunnelingIconCache.icon(getContext(), app.packageName));
+        this.icon.setTag(app.packageName);
+        final Drawable cached = SplitTunnelingIconCache.cachedIcon(app.packageName);
+        this.icon.setImageDrawable(cached);
+        if (cached == null) {
+            SplitTunnelingIconCache.loadIconAsync(getContext(), app.packageName, this.icon);
+        }
     }
 
 }

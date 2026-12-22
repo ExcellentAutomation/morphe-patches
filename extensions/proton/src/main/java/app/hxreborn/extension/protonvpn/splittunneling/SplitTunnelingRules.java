@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -44,6 +43,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.text.TextUtils;
 import android.util.Log;
 import app.morphe.extension.shared.Utils;
 
@@ -297,11 +297,11 @@ public final class SplitTunnelingRules {
                 writer.write('\t');
                 writer.write(String.valueOf(app.category));
                 writer.write('\t');
-                writer.write(android.text.TextUtils.join(",", ids));
+                writer.write(TextUtils.join(",", ids));
                 writer.write('\t');
                 writer.write(app.label.replace('\t', ' ').replace('\n', ' '));
                 writer.write('\t');
-                writer.write(android.text.TextUtils.join(",", app.words));
+                writer.write(TextUtils.join(",", app.words));
                 writer.newLine();
             }
         } catch (IOException ex) {

@@ -29,6 +29,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -37,7 +39,13 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.widget.ImageView;
+import androidx.annotation.AnyThread;
+import androidx.annotation.UiThread;
+import androidx.annotation.WorkerThread;
 
 import app.hxreborn.extension.protonvpn.settings.VpnSettings;
 
@@ -72,6 +80,10 @@ final class SplitTunnelingIconCache {
 
     };
 
+    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
     private static String fingerprint;
 
     private SplitTunnelingIconCache() {
@@ -80,6 +92,7 @@ final class SplitTunnelingIconCache {
 
     // Called with the current fingerprint before icons are read. A
     // changed fingerprint clears memory and disk icons once.
+    @WorkerThread
     static synchronized void useFingerprint(Context context, String current) {
         if (current.equals(fingerprint)) {
             return;
@@ -94,6 +107,30 @@ final class SplitTunnelingIconCache {
         writeFingerprint(dir, current);
     }
 
+    @AnyThread
+    static Drawable cachedIcon(String packageName) {
+        synchronized (SplitTunnelingIconCache.class) {
+            return MEMORY.get(packageName);
+        }
+    }
+
+    // App-list rows bind on the UI thread, so a memory miss loads on
+    // the loader thread and posts back, guarded by the row tag so a
+    // recycled row never shows the previous app icon.
+    @UiThread
+    static void loadIconAsync(Context context, String packageName, ImageView target) {
+        final Context appContext = context.getApplicationContext();
+        LOADER.execute(() -> {
+            final Drawable icon = icon(appContext, packageName);
+            MAIN_HANDLER.post(() -> {
+                if (packageName.equals(target.getTag())) {
+                    target.setImageDrawable(icon);
+                }
+            });
+        });
+    }
+
+    @WorkerThread
     static Drawable icon(Context context, String packageName) {
         synchronized (SplitTunnelingIconCache.class) {
             final Drawable memory = MEMORY.get(packageName);
