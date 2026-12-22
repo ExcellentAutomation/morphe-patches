@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T02:23:23",
-  "description": "## [1.123.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.122.0...v1.123.0) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Rename shadowed icons loop variable ([997c601](https://github.com/ExcellentAutomation/morphe-patches/commit/997c60135f915f7727449db38cbfc42c3e84063f))\n* **Proton VPN:** Rename System apps category label to System ([bbdad3f](https://github.com/ExcellentAutomation/morphe-patches/commit/bbdad3fd48b2816be5a7a1e730d9e6eec0dece51))\n* **Proton VPN:** Show unreadable-apps error, fix import order ([cda38c6](https://github.com/ExcellentAutomation/morphe-patches/commit/cda38c640291b37b9d572c998108c4bd2273e759))\n* **Proton VPN:** Single Video category, fix Shopping v6 retailer exclusion and no-keywords superset ([1f130b1](https://github.com/ExcellentAutomation/morphe-patches/commit/1f130b116344847113869823f956a47a93ddb425))\n\n### New Features\n\n* **Proton VPN:** Add Calls category, cache custom keywords, load rules faster ([c984d26](https://github.com/ExcellentAutomation/morphe-patches/commit/c984d26d84dae49336f2372740ac9a10ef25228b))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.123.0/patches-1.123.0.mpp",
+  "created_at": "2026-12-22T03:18:39",
+  "description": "## [1.123.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.0...v1.123.1) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Cache app snapshot and icons so rules open instantly ([9fdc0ab](https://github.com/ExcellentAutomation/morphe-patches/commit/9fdc0ab7fe18dd8bc6139fa64845a4409d821c27))\n* **Proton VPN:** Load app-list icons off the UI thread, fix style ([74a4f2a](https://github.com/ExcellentAutomation/morphe-patches/commit/74a4f2a11168bbddfd29cda6c362e26f0e1e0fed))\n* **Proton VPN:** Move static cache fields above instance fields ([5133075](https://github.com/ExcellentAutomation/morphe-patches/commit/513307501bb01f966630eff2781b48f4ca311702))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.123.1/patches-1.123.1.mpp",
   "signature_download_url": "",
-  "version": "1.123.0"
+  "version": "1.123.1"
 }
