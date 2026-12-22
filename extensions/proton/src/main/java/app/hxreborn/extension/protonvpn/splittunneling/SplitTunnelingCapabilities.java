@@ -62,6 +62,15 @@ final class SplitTunnelingCapabilities {
 
     private static final String GEO_PROBE_URL = "geo:0,0?q=coffee";
 
+    private static final String ASSIST_ACTION = "android.intent.action.ASSIST";
+
+    private static final String VOICE_COMMAND_ACTION = "android.intent.action.VOICE_COMMAND";
+
+    private static final String VOICE_INTERACTION_SERVICE_ACTION =
+            "android.service.voice.VoiceInteractionService";
+
+    private static final String RECOGNITION_SERVICE_ACTION = "android.speech.RecognitionService";
+
     private static final String IN_CALL_SERVICE_ACTION = "android.telecom.InCallService";
 
     private static final String CALL_SCREENING_SERVICE_ACTION = "android.telecom.CallScreeningService";
