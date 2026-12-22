@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T03:18:39",
-  "description": "## [1.123.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.0...v1.123.1) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Cache app snapshot and icons so rules open instantly ([9fdc0ab](https://github.com/ExcellentAutomation/morphe-patches/commit/9fdc0ab7fe18dd8bc6139fa64845a4409d821c27))\n* **Proton VPN:** Load app-list icons off the UI thread, fix style ([74a4f2a](https://github.com/ExcellentAutomation/morphe-patches/commit/74a4f2a11168bbddfd29cda6c362e26f0e1e0fed))\n* **Proton VPN:** Move static cache fields above instance fields ([5133075](https://github.com/ExcellentAutomation/morphe-patches/commit/513307501bb01f966630eff2781b48f4ca311702))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.123.1/patches-1.123.1.mpp",
+  "created_at": "2026-12-22T03:44:12",
+  "description": "## [1.124.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.1...v1.124.0) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Restore assistant action constants ([765068d](https://github.com/ExcellentAutomation/morphe-patches/commit/765068da8bd46491477ae5956ecd045bfc6b2ba5))\n\n### New Features\n\n* **Proton VPN:** Remove Shopping, refine Calls, warm cache early ([fef6a0e](https://github.com/ExcellentAutomation/morphe-patches/commit/fef6a0e776b61344a822a9168e76b3a3c9ef44cc))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.124.0/patches-1.124.0.mpp",
   "signature_download_url": "",
-  "version": "1.123.1"
+  "version": "1.124.0"
 }
