@@ -404,10 +404,13 @@ public final class SplitTunnelingCapabilitiesTest {
                         SplitTunnelingCategory.SHOPPING_V2, SplitTunnelingCategory.SHOPPING_V3,
                         SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.foodeats"));
+        // Grocery keyword is not v6 commerce vocab (no shop/store/cart/
+        // order/product component or label/package word), so v6 keywords
+        // misses it; v6 no-keywords catches the checkout component.
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V5,
                         SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.grocerystore"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
