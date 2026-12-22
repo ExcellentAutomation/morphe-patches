@@ -500,7 +500,8 @@ public final class SplitTunnelingCapabilitiesTest {
         // Health Connect only, non-fitness permission: Health + combined.
         installWithPermissions("com.example.healthonly",
                 "android.permission.health.READ_HEART_RATE");
-        // Fitness only, no Health Connect: Fitness + combined.
+        // Activity recognition or body sensors alone: too loose, no
+        // Fitness (Amazon/Maps/AI false positives Dec 21, 2026).
         installWithPermissions("com.example.fitnessonly",
                 "android.permission.ACTIVITY_RECOGNITION");
         installWithPermissions("com.example.bodyfitness", "android.permission.BODY_SENSORS");
@@ -513,12 +514,8 @@ public final class SplitTunnelingCapabilitiesTest {
         assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH_ONLY,
                         SplitTunnelingCategory.HEALTH),
                 detected.get("com.example.healthonly"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.FITNESS,
-                        SplitTunnelingCategory.HEALTH),
-                detected.get("com.example.fitnessonly"));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.FITNESS,
-                        SplitTunnelingCategory.HEALTH),
-                detected.get("com.example.bodyfitness"));
+        assertNull(detected.get("com.example.fitnessonly"));
+        assertNull(detected.get("com.example.bodyfitness"));
         assertNull(detected.get(PLAIN_APP));
     }
 

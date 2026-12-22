@@ -105,12 +105,7 @@ final class SplitTunnelingCapabilities {
         "android.permission.health.READ_TOTAL_CALORIES_BURNED",
         "android.permission.health.WRITE_TOTAL_CALORIES_BURNED",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
-        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
-        "android.permission.ACTIVITY_RECOGNITION", "android.permission.BODY_SENSORS"
-    };
-
-    private static final String[] FITNESS_SDK_PREFIXES = {
-        "com.google.android.gms.fitness.", "androidx.health.connect."
+        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED"
     };
 
     // ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, API 34.
@@ -372,26 +367,33 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    // Fitness structural signals only, no keywords: Health Connect
-    // exercise/steps/distance/calories permissions, activity recognition,
-    // body sensors, health foreground service type, Fit/Health Connect SDKs.
+    // Fitness tightened Dec 21, 2026 after false positives (Amazon,
+    // Bixby, ChatGPT, Maps, insurance and AI apps): ACTIVITY_RECOGNITION
+    // and BODY_SENSORS alone are too loose, and generic Fit/Health
+    // Connect SDK components are bundled by non-fitness apps. Require
+    // a Health Connect exercise/steps/distance/calories permission,
+    // or a health foreground service together with a fitness
+    // permission (activity recognition, body sensors, or the above).
     private static boolean isFitnessApp(ApplicationInfo info, PackageInfo packageInfo) {
+        boolean fitnessPermission = false;
         if (packageInfo.requestedPermissions != null) {
             for (String permission : packageInfo.requestedPermissions) {
-                for (String fitnessPermission : FITNESS_HEALTH_PERMISSIONS) {
-                    if (fitnessPermission.equals(permission)) {
+                for (String healthPermission : FITNESS_HEALTH_PERMISSIONS) {
+                    if (healthPermission.equals(permission)) {
                         return true;
                     }
                 }
+                if ("android.permission.ACTIVITY_RECOGNITION".equals(permission)
+                        || "android.permission.BODY_SENSORS".equals(permission)) {
+                    fitnessPermission = true;
+                }
             }
         }
-        if (matchesAnyPrefix(info, packageInfo, FITNESS_SDK_PREFIXES)) {
-            return true;
+        if (!fitnessPermission) {
+            return false;
         }
         if (Build.VERSION.SDK_INT >= 29 && packageInfo.services != null) {
             for (ServiceInfo service : packageInfo.services) {
-                // getForegroundServiceType() is the public API 29 accessor;
-                // the foregroundServiceType field itself is hidden.
                 if ((service.getForegroundServiceType() & FOREGROUND_SERVICE_TYPE_HEALTH) != 0) {
                     return true;
                 }
