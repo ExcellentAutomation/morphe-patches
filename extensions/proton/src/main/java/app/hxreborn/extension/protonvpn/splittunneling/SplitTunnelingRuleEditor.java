@@ -406,13 +406,25 @@ final class SplitTunnelingRuleEditor {
                 Log.w(VpnSettings.LOG_TAG, "Installed app lookup failed, the preview has no result", ex);
             }
             final List<SplitTunnelingApp> readApps = apps;
-            final Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groups = (readApps != null)
-                    ? groupByCategory(readApps) : Collections.emptyMap();
-            // Icons and word counts are computed here, off the UI thread,
-            // so main category rows and icons appear in one update and
-            // keyword search enables in the same update.
-            final Map<SplitTunnelingCategory, List<Drawable>> previewIcons = previewIcons(context, groups);
-            final List<Map.Entry<String, Integer>> counts = computeWordCounts(readApps);
+            Map<SplitTunnelingCategory, List<SplitTunnelingApp>> grouped = Collections.emptyMap();
+            Map<SplitTunnelingCategory, List<Drawable>> icons = Collections.emptyMap();
+            List<Map.Entry<String, Integer>> wordCounts = Collections.emptyList();
+            try {
+                grouped = (readApps != null) ? groupByCategory(readApps) : Collections.emptyMap();
+                // Icons and word counts are computed here, off the UI thread,
+                // so main category rows and icons appear in one update and
+                // keyword search enables in the same update.
+                icons = previewIcons(context, grouped);
+                wordCounts = computeWordCounts(readApps);
+            } catch (RuntimeException ex) {
+                // The UI update below must still run so an unreadable app
+                // list shows its error and Save keeps the unknown count
+                // and reconnect instruction.
+                Log.w(VpnSettings.LOG_TAG, "Installed app preview failed, the preview has no result", ex);
+            }
+            final Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groups = grouped;
+            final Map<SplitTunnelingCategory, List<Drawable>> previewIcons = icons;
+            final List<Map.Entry<String, Integer>> counts = wordCounts;
             this.activity.runOnUiThread(() -> {
                 if (this.dialog.isShowing()) {
                     this.installedApps = readApps;
@@ -445,6 +457,11 @@ final class SplitTunnelingRuleEditor {
 
     private static Map<SplitTunnelingCategory, List<Drawable>> previewIcons(Context context,
             Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groups) {
+        if (groups.isEmpty()) {
+            // Nothing to show icons for, and the package manager may be
+            // the thing that failed in the first place.
+            return Collections.emptyMap();
+        }
         final PackageManager packageManager = context.getPackageManager();
         final Map<SplitTunnelingCategory, List<Drawable>> icons = new EnumMap<>(SplitTunnelingCategory.class);
         for (Map.Entry<SplitTunnelingCategory, List<SplitTunnelingApp>> group : groups.entrySet()) {
