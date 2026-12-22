@@ -401,18 +401,31 @@ public final class SplitTunnelingRules {
 
     private static Set<String> launcherPackages(PackageManager packageManager) {
         final Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        return packagesOf(packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL));
+        return queryPackages(packageManager, intent);
     }
 
     private static Set<String> mainPackages(PackageManager packageManager) {
         final Intent intent = new Intent(Intent.ACTION_MAIN);
-        return packagesOf(packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL));
+        return queryPackages(packageManager, intent);
+    }
+
+    private static Set<String> queryPackages(PackageManager packageManager, Intent intent) {
+        try {
+            return packagesOf(packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL));
+        } catch (RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "Launcher query failed, falling back to launch intents", ex);
+            return new HashSet<>();
+        }
     }
 
     private static Set<String> packagesOf(List<ResolveInfo> resolved) {
         final Set<String> packages = new HashSet<>();
+        if (resolved == null) {
+            return packages;
+        }
         for (ResolveInfo info : resolved) {
-            if (info.activityInfo != null) {
+            if (info != null && info.activityInfo != null
+                    && info.activityInfo.packageName != null) {
                 packages.add(info.activityInfo.packageName);
             }
         }
