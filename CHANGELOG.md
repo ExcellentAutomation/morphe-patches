@@ -1,3 +1,18 @@
+## [1.122.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.121.0...v1.122.0) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Assistant category signal only, no keywords ([774eb83](https://github.com/ExcellentAutomation/morphe-patches/commit/774eb8325c1805a6f7de2a58be9679fc5d771cd2))
+* **Proton VPN:** Correct v6 expectation for grocery keyword test ([de8585b](https://github.com/ExcellentAutomation/morphe-patches/commit/de8585b9eb8c894697893b53fbf4c3b8d1c39884))
+* **Proton VPN:** Drop unused Assistant detection parameters ([a27311c](https://github.com/ExcellentAutomation/morphe-patches/commit/a27311c737a7b31ff75af4d42f795f89da51fd7f))
+* **Proton VPN:** Use public foreground service type accessor, update v6 no-keywords test ([173dd24](https://github.com/ExcellentAutomation/morphe-patches/commit/173dd24460becacd8c6504c5622f3fccdb8b2bf9))
+
+### New Features
+
+* **Proton VPN:** Add Shopping v6 variants and Assistant category ([93e3123](https://github.com/ExcellentAutomation/morphe-patches/commit/93e3123cf52e8ed3aa444c5c9b72961be5c2ca37))
+* **Proton VPN:** Split Health, Fitness, and combined categories ([4c90a96](https://github.com/ExcellentAutomation/morphe-patches/commit/4c90a962f2909fe7a5af6223d527f00441a69376))
+* **Proton VPN:** Split Video, Streaming, and combined categories ([46a31d1](https://github.com/ExcellentAutomation/morphe-patches/commit/46a31d1713255ee8a99e388a0260252272bdfb50))
+
 ## [1.121.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.120.4...v1.121.0) (2026-12-21)
 
 ### Bug Fixes
