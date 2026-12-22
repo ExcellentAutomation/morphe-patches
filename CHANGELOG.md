@@ -1,3 +1,16 @@
+## [1.123.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.122.0...v1.123.0) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Rename shadowed icons loop variable ([997c601](https://github.com/ExcellentAutomation/morphe-patches/commit/997c60135f915f7727449db38cbfc42c3e84063f))
+* **Proton VPN:** Rename System apps category label to System ([bbdad3f](https://github.com/ExcellentAutomation/morphe-patches/commit/bbdad3fd48b2816be5a7a1e730d9e6eec0dece51))
+* **Proton VPN:** Show unreadable-apps error, fix import order ([cda38c6](https://github.com/ExcellentAutomation/morphe-patches/commit/cda38c640291b37b9d572c998108c4bd2273e759))
+* **Proton VPN:** Single Video category, fix Shopping v6 retailer exclusion and no-keywords superset ([1f130b1](https://github.com/ExcellentAutomation/morphe-patches/commit/1f130b116344847113869823f956a47a93ddb425))
+
+### New Features
+
+* **Proton VPN:** Add Calls category, cache custom keywords, load rules faster ([c984d26](https://github.com/ExcellentAutomation/morphe-patches/commit/c984d26d84dae49336f2372740ac9a10ef25228b))
+
 ## [1.122.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.121.0...v1.122.0) (2026-12-22)
 
 ### Bug Fixes
