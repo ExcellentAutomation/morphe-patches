@@ -437,8 +437,8 @@ final class SplitTunnelingRuleEditor {
                     for (Map.Entry<SplitTunnelingCategory, List<SplitTunnelingApp>> group : groups.entrySet()) {
                         this.categoryRows.get(group.getKey()).showApps(group.getValue());
                     }
-                    for (Map.Entry<SplitTunnelingCategory, List<Drawable>> icons : previewIcons.entrySet()) {
-                        this.categoryRows.get(icons.getKey()).showIcons(icons.getValue());
+                    for (Map.Entry<SplitTunnelingCategory, List<Drawable>> entry : previewIcons.entrySet()) {
+                        this.categoryRows.get(entry.getKey()).showIcons(entry.getValue());
                     }
                     refreshPreview();
                 }
