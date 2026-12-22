@@ -1,3 +1,10 @@
+## [1.125.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.0...v1.125.1) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Guard launcher queries against null results ([3b8df3d](https://github.com/ExcellentAutomation/morphe-patches/commit/3b8df3dad9195f9b7bc0c08a39f4d62382cfe892))
+* **Proton VPN:** Remove Calls and Fitness, broaden System launchable ([45ded24](https://github.com/ExcellentAutomation/morphe-patches/commit/45ded240ac56e8011244586ed5fcfb38020e9bbb))
+
 ## [1.125.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.124.0...v1.125.0) (2026-12-22)
 
 ### Bug Fixes
