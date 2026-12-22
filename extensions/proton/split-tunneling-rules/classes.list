@@ -16,4 +16,5 @@ app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleMatcher
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleRows
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRuleSettings
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRules
+app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRules$CachedEntry
 app/hxreborn/extension/protonvpn/splittunneling/SplitTunnelingRulesRowClick
