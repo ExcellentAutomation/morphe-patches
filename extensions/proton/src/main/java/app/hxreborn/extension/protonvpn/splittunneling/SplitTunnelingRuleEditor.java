@@ -81,6 +81,10 @@ final class SplitTunnelingRuleEditor {
 
     private static final int MAX_NAMED_RULES = 2;
 
+    private static List<SplitTunnelingApp> countedApps;
+
+    private static List<Map.Entry<String, Integer>> countedWordCounts;
+
     private final Activity activity;
 
     private final Runnable onSettingChanged;
@@ -101,10 +105,6 @@ final class SplitTunnelingRuleEditor {
     private final Set<String> selectedTags = new LinkedHashSet<>(SplitTunnelingRuleSettings.keywords());
 
     private List<Map.Entry<String, Integer>> wordCounts = Collections.emptyList();
-
-    private static List<SplitTunnelingApp> countedApps;
-
-    private static List<Map.Entry<String, Integer>> countedWordCounts;
 
     private boolean suggestionsVisible;
 
