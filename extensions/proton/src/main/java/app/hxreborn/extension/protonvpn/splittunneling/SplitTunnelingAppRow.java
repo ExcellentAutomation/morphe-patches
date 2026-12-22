@@ -21,9 +21,6 @@
 package app.hxreborn.extension.protonvpn.splittunneling;
 
 import android.app.Activity;
-import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.ImageView;
@@ -31,7 +28,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.hxreborn.extension.proton.theme.PatchesTheme;
-import app.hxreborn.extension.protonvpn.settings.VpnSettings;
 
 final class SplitTunnelingAppRow extends LinearLayout {
 
@@ -43,15 +39,12 @@ final class SplitTunnelingAppRow extends LinearLayout {
 
     private static final int NAME_TEXT_SP = 16;
 
-    private final PackageManager packageManager;
-
     private final ImageView icon;
 
     private final TextView name;
 
     SplitTunnelingAppRow(Activity activity) {
         super(activity);
-        this.packageManager = activity.getPackageManager();
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         final int padding = PatchesTheme.dpToPx(activity, ROW_PADDING_DP);
@@ -71,16 +64,7 @@ final class SplitTunnelingAppRow extends LinearLayout {
 
     void bind(SplitTunnelingApp app) {
         this.name.setText(app.label);
-        this.icon.setImageDrawable(iconOf(this.packageManager, app.packageName));
-    }
-
-    static Drawable iconOf(PackageManager packageManager, String packageName) {
-        try {
-            return packageManager.getApplicationIcon(packageName);
-        } catch (PackageManager.NameNotFoundException ex) {
-            Log.w(VpnSettings.LOG_TAG, "App icon lookup failed for " + packageName, ex);
-            return packageManager.getDefaultActivityIcon();
-        }
+        this.icon.setImageDrawable(SplitTunnelingIconCache.icon(getContext(), app.packageName));
     }
 
 }

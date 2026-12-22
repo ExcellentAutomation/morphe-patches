@@ -410,6 +410,54 @@ public final class SplitTunnelingRulesTest {
         assertEquals(list(PICKED_APP), SplitTunnelingRules.withMatchingApps(failingPackageManager(), list(PICKED_APP)));
     }
 
+
+    @Test
+    public void fingerprintIsStableWithNoAppChanges() {
+        final String first = SplitTunnelingRules.appFingerprint(this.context.getPackageManager());
+
+        assertEquals(first, SplitTunnelingRules.appFingerprint(this.context.getPackageManager()));
+    }
+
+    @Test
+    public void repeatOpenWithNoAppChangesReusesTheSnapshot() {
+        final List<SplitTunnelingApp> first = SplitTunnelingRules.installedApps(this.context);
+
+        // Same process, no app changes: the in-memory snapshot is
+        // returned as-is, no detection or word harvesting reruns.
+        assertSame(first, SplitTunnelingRules.installedApps(this.context));
+    }
+
+    @Test
+    public void installingAnAppChangesTheFingerprintAndRefreshes() {
+        final String before = SplitTunnelingRules.appFingerprint(this.context.getPackageManager());
+        SplitTunnelingRules.installedApps(this.context);
+        install("com.example.newapp", "New App", ApplicationInfo.CATEGORY_UNDEFINED, true, true);
+
+        assertFalse(before.equals(SplitTunnelingRules.appFingerprint(this.context.getPackageManager())));
+        final List<String> labels = new ArrayList<>();
+        for (SplitTunnelingApp app : SplitTunnelingRules.installedApps(this.context)) {
+            labels.add(app.label);
+        }
+        assertTrue(labels.contains("New App"));
+    }
+
+    @Test
+    public void cachedSnapshotKeepsCategoriesAndWords() {
+        installBrowser("com.example.cachedbrowser", "Cached Browser");
+        SplitTunnelingRules.installedApps(this.context);
+
+        // Second read is served from the snapshot cache, categories
+        // and harvested words included.
+        for (SplitTunnelingApp app : SplitTunnelingRules.installedApps(this.context)) {
+            if ("com.example.cachedbrowser".equals(app.packageName)) {
+                assertTrue(app.detected.contains(SplitTunnelingCategory.BROWSER));
+                assertTrue(app.words.contains("cachedbrowser") || app.words.contains("cached"));
+                return;
+            }
+        }
+        throw new AssertionError("Cached browser app missing from snapshot");
+    }
+
     private Context failingPackageManager() {
         return new ContextWrapper(this.context) {
 

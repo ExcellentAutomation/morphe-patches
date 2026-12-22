@@ -35,7 +35,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -102,6 +101,10 @@ final class SplitTunnelingRuleEditor {
     private final Set<String> selectedTags = new LinkedHashSet<>(SplitTunnelingRuleSettings.keywords());
 
     private List<Map.Entry<String, Integer>> wordCounts = Collections.emptyList();
+
+    private static List<SplitTunnelingApp> countedApps;
+
+    private static List<Map.Entry<String, Integer>> countedWordCounts;
 
     private boolean suggestionsVisible;
 
@@ -357,9 +360,14 @@ final class SplitTunnelingRuleEditor {
         SplitTunnelingAppList.show(this.activity, word, apps);
     }
 
-    private static List<Map.Entry<String, Integer>> computeWordCounts(List<SplitTunnelingApp> apps) {
+    private static synchronized List<Map.Entry<String, Integer>> computeWordCounts(List<SplitTunnelingApp> apps) {
         if (apps == null) {
             return Collections.emptyList();
+        }
+        // The in-memory app snapshot returns the same list on a repeat
+        // open with no app changes, so counts are reused as-is.
+        if (apps == countedApps && countedWordCounts != null) {
+            return countedWordCounts;
         }
         final Map<String, Integer> counts = new HashMap<>();
         for (SplitTunnelingApp app : apps) {
@@ -373,6 +381,8 @@ final class SplitTunnelingRuleEditor {
             final int byCount = Integer.compare(right.getValue(), left.getValue());
             return (byCount != 0) ? byCount : left.getKey().compareTo(right.getKey());
         });
+        countedApps = apps;
+        countedWordCounts = sorted;
         return sorted;
     }
 
@@ -449,8 +459,14 @@ final class SplitTunnelingRuleEditor {
     private static Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groupByCategory(List<SplitTunnelingApp> apps) {
         final Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groups = new EnumMap<>(SplitTunnelingCategory.class);
         for (SplitTunnelingCategory category : SplitTunnelingCategory.values()) {
-            groups.put(category,
-                    new SplitTunnelingRuleMatcher(EnumSet.of(category), Collections.emptyList()).select(apps));
+            groups.put(category, new ArrayList<>());
+        }
+        for (SplitTunnelingApp app : apps) {
+            for (SplitTunnelingCategory category : SplitTunnelingCategory.values()) {
+                if (category.contains(app)) {
+                    groups.get(category).add(app);
+                }
+            }
         }
         return groups;
     }
@@ -462,13 +478,12 @@ final class SplitTunnelingRuleEditor {
             // the thing that failed in the first place.
             return Collections.emptyMap();
         }
-        final PackageManager packageManager = context.getPackageManager();
         final Map<SplitTunnelingCategory, List<Drawable>> icons = new EnumMap<>(SplitTunnelingCategory.class);
         for (Map.Entry<SplitTunnelingCategory, List<SplitTunnelingApp>> group : groups.entrySet()) {
             final List<SplitTunnelingApp> apps = group.getValue();
             final List<Drawable> categoryIcons = new ArrayList<>();
             for (int index = 0; index < Math.min(apps.size(), SplitTunnelingCategoryRow.PREVIEW_ICON_COUNT); index++) {
-                categoryIcons.add(SplitTunnelingAppRow.iconOf(packageManager, apps.get(index).packageName));
+                categoryIcons.add(SplitTunnelingIconCache.icon(context, apps.get(index).packageName));
             }
             icons.put(group.getKey(), categoryIcons);
         }
