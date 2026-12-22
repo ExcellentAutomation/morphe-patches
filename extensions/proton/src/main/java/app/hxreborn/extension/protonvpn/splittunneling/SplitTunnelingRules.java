@@ -198,12 +198,11 @@ public final class SplitTunnelingRules {
             cachedEntries = readAppCache(context);
         }
         final Set<String> launcherPackages = launcherPackages(packageManager);
-        final Set<String> systemPackages = systemPackages(packageManager);
         final List<ApplicationInfo> selectable = new ArrayList<>();
         final List<ApplicationInfo> changed = new ArrayList<>();
         for (ApplicationInfo info : packageManager
             .getInstalledApplications(PackageManager.GET_META_DATA)) {
-            if (isSelectable(context, packageManager, info, launcherPackages, systemPackages)) {
+            if (isSelectable(context, packageManager, info, launcherPackages)) {
                 selectable.add(info);
                 final CachedEntry entry = cachedEntries.get(info.packageName);
                 if (entry == null || !entry.key.equals(keys.get(info.packageName))) {
@@ -218,7 +217,7 @@ public final class SplitTunnelingRules {
         final SplitTunnelingCapabilities.Detection detection = changed.isEmpty()
                 ? new SplitTunnelingCapabilities.Detection(
                         Collections.emptyMap(), Collections.emptyMap())
-                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true, systemPackages);
+                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true);
         final Map<String, String> selectableKeys = new HashMap<>();
         final Map<String, CachedEntry> entries = new HashMap<>();
         final List<SplitTunnelingApp> apps = new ArrayList<>();
@@ -383,7 +382,7 @@ public final class SplitTunnelingRules {
     // intent. A MAIN-only query was tried in v1.125.1 and flooded
     // the list with no-launch components, so it is gone.
     private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info,
-            Set<String> launcherPackages, Set<String> systemPackages) {
+            Set<String> launcherPackages) {
         if (info.packageName.equals(context.getPackageName())) {
             return false;
         }
@@ -392,7 +391,7 @@ public final class SplitTunnelingRules {
         if (!launchable) {
             return false;
         }
-        return SplitTunnelingCapabilities.isSystemApp(info, systemPackages)
+        return SplitTunnelingCapabilities.isSystemApp(info)
                 || packageManager.checkPermission(Manifest.permission.INTERNET,
                         info.packageName) == PackageManager.PERMISSION_GRANTED;
     }
@@ -400,23 +399,6 @@ public final class SplitTunnelingRules {
     private static Set<String> launcherPackages(PackageManager packageManager) {
         final Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         return queryPackages(packageManager, intent);
-    }
-
-    // Authoritative system package set, backing up the flag bits
-    // and install path in the system read.
-    private static Set<String> systemPackages(PackageManager packageManager) {
-        final Set<String> packages = new HashSet<>();
-        try {
-            for (ApplicationInfo info : packageManager
-                    .getInstalledApplications(PackageManager.MATCH_SYSTEM_ONLY)) {
-                if (info != null && info.packageName != null) {
-                    packages.add(info.packageName);
-                }
-            }
-        } catch (RuntimeException ex) {
-            Log.w(VpnSettings.LOG_TAG, "System package query failed, using flags and paths", ex);
-        }
-        return packages;
     }
 
     private static Set<String> queryPackages(PackageManager packageManager, Intent intent) {

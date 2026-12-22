@@ -97,8 +97,10 @@ final class SplitTunnelingCapabilities {
     // Partitions a preinstalled app can live on. Clock showed in
     // No category on a Samsung phone while selectable, so the
     // FLAG_SYSTEM/FLAG_UPDATED_SYSTEM_APP bits alone are not a
-    // reliable system read there; the install path and the
-    // MATCH_SYSTEM_ONLY package set back them up.
+    // reliable system read there; the install path backs them up.
+    // A MATCH_SYSTEM_ONLY query is not used: it cannot be trusted
+    // to filter in every environment, and an unfiltered result
+    // would mark every app System.
     private static final String[] SYSTEM_PARTITION_PREFIXES = {
         "/system/", "/system_ext/", "/product/", "/vendor/", "/odm/", "/apex/"
     };
@@ -165,11 +167,11 @@ final class SplitTunnelingCapabilities {
     // is skipped, category detection still reads live package state.
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
             boolean harvestWords) {
-        return readDetection(packageManager, selectableApps, harvestWords, null);
+        return readDetection(packageManager, selectableApps, harvestWords);
     }
 
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
-            boolean harvestWords, Set<String> systemPackages) {
+            boolean harvestWords) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
         final Map<String, Set<String>> words = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
@@ -186,7 +188,7 @@ final class SplitTunnelingCapabilities {
         markPaymentApps(detected, packageManager);
         markAssistantApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords, systemPackages);
+        markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords);
         return new Detection(detected, words);
     }
 
@@ -295,14 +297,10 @@ final class SplitTunnelingCapabilities {
     }
 
     // System read, robust to a missing flag bit: either system
-    // flag, membership in the MATCH_SYSTEM_ONLY package set, or an
-    // install path on a system partition.
-    static boolean isSystemApp(ApplicationInfo info, Set<String> systemPackages) {
+    // flag, or an install path on a system partition.
+    static boolean isSystemApp(ApplicationInfo info) {
         if ((info.flags & (ApplicationInfo.FLAG_SYSTEM
                 | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
-            return true;
-        }
-        if (systemPackages != null && systemPackages.contains(info.packageName)) {
             return true;
         }
         return isSystemPath(info.sourceDir) || isSystemPath(info.publicSourceDir);
@@ -322,7 +320,7 @@ final class SplitTunnelingCapabilities {
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
-            List<ApplicationInfo> selectableApps, boolean harvestWords, Set<String> systemPackages) {
+            List<ApplicationInfo> selectableApps, boolean harvestWords) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -342,7 +340,7 @@ final class SplitTunnelingCapabilities {
                         && supportsPictureInPicture(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
-                if (isSystemApp(info, systemPackages)) {
+                if (isSystemApp(info)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.SYSTEM);
                 }
                 if (hasFinanceSdk(info, packageInfo)) {
