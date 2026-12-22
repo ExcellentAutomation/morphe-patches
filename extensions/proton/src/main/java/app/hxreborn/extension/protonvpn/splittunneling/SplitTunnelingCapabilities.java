@@ -489,7 +489,9 @@ final class SplitTunnelingCapabilities {
         }
         if (Build.VERSION.SDK_INT >= 29 && packageInfo.services != null) {
             for (ServiceInfo service : packageInfo.services) {
-                if ((service.foregroundServiceType & FOREGROUND_SERVICE_TYPE_HEALTH) != 0) {
+                // getForegroundServiceType() is the public API 29 accessor;
+                // the foregroundServiceType field itself is hidden.
+                if ((service.getForegroundServiceType() & FOREGROUND_SERVICE_TYPE_HEALTH) != 0) {
                     return true;
                 }
             }

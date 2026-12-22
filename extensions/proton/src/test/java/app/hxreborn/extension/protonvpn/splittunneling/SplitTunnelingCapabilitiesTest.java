@@ -389,7 +389,8 @@ public final class SplitTunnelingCapabilitiesTest {
         // Any checkout SDK counts, not only Google Pay, with a keyword.
         installCheckoutSdkApp("com.example.foodeats", "com.stripe.android.PaymentSheetActivity");
         installCheckoutSdkApp("com.example.grocerystore", "com.example.CheckoutActivity");
-        // Checkout without a shopping keyword does not count.
+        // Checkout without a shopping keyword counts only for the
+        // no-keywords v6 comparison category.
         installCheckoutSdkApp(PLAIN_APP, "com.stripe.android.PaymentSheetActivity");
         // A shopping keyword without any checkout does not count.
         install("com.example.shoponly");
@@ -409,7 +410,8 @@ public final class SplitTunnelingCapabilitiesTest {
                         SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
                         SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.grocerystore"));
-        assertNull(detected.get(PLAIN_APP));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
+                detected.get(PLAIN_APP));
         assertNull(detected.get("com.example.shoponly"));
     }
 
