@@ -120,6 +120,29 @@ final class SplitTunnelingCapabilities {
         "clothing", "shoes", "pharmacy", "restaurant", "pickup", "takeout"
     };
 
+    private static final String ASSIST_ACTION = "android.intent.action.ASSIST";
+
+    private static final String VOICE_COMMAND_ACTION = "android.intent.action.VOICE_COMMAND";
+
+    private static final String VOICE_INTERACTION_SERVICE_ACTION =
+            "android.service.voice.VoiceInteractionService";
+
+    private static final String RECOGNITION_SERVICE_ACTION = "android.speech.RecognitionService";
+
+    private static final String ENGAGE_SHOPPING_ACTION =
+            "com.google.android.engage.action.shopping.PUBLISH_SHOPPING_CART";
+
+    private static final String CHROMIUM_PAY_ACTION = "org.chromium.intent.action.PAY";
+
+    private static final String[] COMMERCE_VOCAB = {
+        "shop", "store", "cart", "order", "product", "buying", "wishlist",
+        "marketplace", "storefront"
+    };
+
+    private static final String[] LABEL_PACKAGE_KEYWORDS = {
+        "shop", "shopping", "store", "mart", "market", "cart"
+    };
+
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
 
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
@@ -194,8 +217,10 @@ final class SplitTunnelingCapabilities {
         markOpeners(detected, packageManager, SplitTunnelingCategory.MAPS,
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
+        markAssistantApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthAndVideoApps(detected, words, packageManager, selectableApps);
+        markHealthAndVideoApps(detected, words, packageManager, selectableApps,
+                externalPaymentApps(packageManager));
         return new Detection(detected, words);
     }
 
@@ -252,6 +277,47 @@ final class SplitTunnelingCapabilities {
         }
     }
 
+    // Assistant signal only, not generic AI: assist/voice-command handlers,
+    // voice interaction and speech recognition services. Label/package
+    // assistant/copilot words and service component names are checked in
+    // the per-app pass. No ML Kit, TensorFlow, or AI keyword alone.
+    private static void markAssistantApps(Map<String, Set<SplitTunnelingCategory>> detected,
+            PackageManager packageManager) {
+        markOpeners(detected, packageManager, SplitTunnelingCategory.ASSISTANT,
+                Arrays.asList(new Intent(ASSIST_ACTION), new Intent(VOICE_COMMAND_ACTION)));
+        for (String action : Arrays.asList(VOICE_INTERACTION_SERVICE_ACTION, RECOGNITION_SERVICE_ACTION)) {
+            for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
+                    PackageManager.MATCH_ALL)) {
+                if (resolved.serviceInfo != null) {
+                    mark(detected, resolved.serviceInfo.packageName, SplitTunnelingCategory.ASSISTANT);
+                }
+            }
+        }
+    }
+
+    // External payment evidence readable on-device: apps handling the
+    // engage shopping-cart or Chromium PAY actions. An app's own <queries>
+    // declarations are not readable through PackageManager, so Afterpay/
+    // Klarna-style query evidence cannot be used here.
+    private static Set<String> externalPaymentApps(PackageManager packageManager) {
+        final Set<String> packages = new HashSet<>();
+        for (String action : Arrays.asList(ENGAGE_SHOPPING_ACTION, CHROMIUM_PAY_ACTION)) {
+            for (ResolveInfo resolved : packageManager.queryIntentActivities(new Intent(action),
+                    PackageManager.MATCH_ALL)) {
+                if (resolved.activityInfo != null) {
+                    packages.add(resolved.activityInfo.packageName);
+                }
+            }
+            for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
+                    PackageManager.MATCH_ALL)) {
+                if (resolved.serviceInfo != null) {
+                    packages.add(resolved.serviceInfo.packageName);
+                }
+            }
+        }
+        return packages;
+    }
+
     private static boolean registersPayment(PackageManager packageManager, ServiceInfo service) {
         final XmlResourceParser parser = service.loadXmlMetaData(packageManager, HOST_APDU_METADATA);
         if (parser == null) {
@@ -286,7 +352,7 @@ final class SplitTunnelingCapabilities {
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
-            List<ApplicationInfo> selectableApps) {
+            List<ApplicationInfo> selectableApps, Set<String> externalPaymentApps) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -313,8 +379,12 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
+                if (isAssistantApp(info, packageInfo, packageManager)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.ASSISTANT);
+                }
                 if (!isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
-                    markShoppingVariants(detected, info, packageInfo, packageManager);
+                    markShoppingVariants(detected, info, packageInfo, packageManager,
+                            externalPaymentApps.contains(info.packageName));
                 }
                 wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
             } catch (PackageManager.NameNotFoundException ex) {
@@ -328,7 +398,8 @@ final class SplitTunnelingCapabilities {
     // apps in any other category, v4 tight label/package keywords only,
     // v5 v2+v3+v4 combined. Existing Shopping/Shopping strict unchanged.
     private static void markShoppingVariants(Map<String, Set<SplitTunnelingCategory>> detected,
-            ApplicationInfo info, PackageInfo packageInfo, PackageManager packageManager) {
+            ApplicationInfo info, PackageInfo packageInfo, PackageManager packageManager,
+            boolean externalPaymentEvidence) {
         final boolean keyword = hasShoppingKeyword(info, packageInfo, packageManager,
                 SHOPPING_KEYWORDS, true);
         final boolean tightKeyword = hasShoppingKeyword(info, packageInfo, packageManager,
@@ -355,6 +426,150 @@ final class SplitTunnelingCapabilities {
         if (tightKeyword && checkoutNoBilling && !otherCategory) {
             mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V5);
         }
+        // v6 from the seven-retailer manifest comparison: distinct payment
+        // signal types plus commerce vocabulary in components, or strong
+        // payment evidence plus external payment action handling.
+        if (!otherCategory) {
+            final int paymentScore = paymentScore(info, packageInfo);
+            if ((paymentScore >= 1 && hasCommerceVocab(info, packageInfo, packageManager))
+                    || (paymentScore >= 2 && externalPaymentEvidence)) {
+                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6);
+            }
+            // Same exclusions, no keyword/vocab leg: payment/checkout
+            // component or Google Pay or Chromium payment only.
+            if (hasPaymentComponent(packageInfo)
+                    || (info.metaData != null
+                            && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
+                                    || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)))) {
+                mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6_NOKW);
+            }
+        }
+    }
+
+    private static boolean isAssistantApp(ApplicationInfo info, PackageInfo packageInfo,
+            PackageManager packageManager) {
+        final Set<String> words = new HashSet<>();
+        addWords(words, info.packageName);
+        addWords(words, String.valueOf(info.loadLabel(packageManager)));
+        for (String word : words) {
+            if (word.startsWith("assistant") || word.startsWith("copilot")) {
+                return true;
+            }
+        }
+        return hasComponentNameContaining(packageInfo.services, "voiceinteractionservice")
+                || hasComponentNameContaining(packageInfo.services, "recognitionservice")
+                || hasServicePermission(packageInfo.services,
+                        "android.permission.BIND_VOICE_INTERACTION")
+                || hasServicePermission(packageInfo.services,
+                        "android.permission.BIND_SPEECH_RECOGNITION_SERVICE");
+    }
+
+    private static boolean hasComponentNameContaining(ComponentInfo[] components, String needle) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                if (component.name != null
+                        && component.name.toLowerCase(Locale.ROOT).contains(needle)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasServicePermission(ServiceInfo[] services, String permission) {
+        if (services != null) {
+            for (ServiceInfo service : services) {
+                if (permission.equals(service.permission)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int paymentScore(ApplicationInfo info, PackageInfo packageInfo) {
+        int score = 0;
+        if (info.metaData != null && info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)) {
+            score++;
+        }
+        if (info.metaData != null && info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)) {
+            score++;
+        }
+        if (hasPaymentComponent(packageInfo)) {
+            score++;
+        }
+        if (matchesAnyPrefix(info, packageInfo, CHECKOUT_SDK_PREFIXES)) {
+            score++;
+        }
+        if (hasComponentWord(packageInfo, "wallet")) {
+            score++;
+        }
+        return score;
+    }
+
+    // Payment, checkout, or pay-word component, Play Billing excluded.
+    private static boolean hasPaymentComponent(PackageInfo packageInfo) {
+        return hasPaymentComponent(packageInfo.activities)
+                || hasPaymentComponent(packageInfo.services)
+                || hasPaymentComponent(packageInfo.receivers)
+                || hasPaymentComponent(packageInfo.providers);
+    }
+
+    private static boolean hasPaymentComponent(ComponentInfo[] components) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                if (component.name != null
+                        && !component.name.startsWith(PLAY_BILLING_COMPONENT_PREFIX)) {
+                    final String name = component.name.toLowerCase(Locale.ROOT);
+                    if (name.contains("payment") || name.contains("checkout")) {
+                        return true;
+                    }
+                    final Set<String> words = new HashSet<>();
+                    addWords(words, component.name);
+                    if (words.contains("pay")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasComponentWord(PackageInfo packageInfo, String word) {
+        final Set<String> words = new HashSet<>();
+        addComponentWords(words, packageInfo.activities);
+        addComponentWords(words, packageInfo.services);
+        addComponentWords(words, packageInfo.receivers);
+        addComponentWords(words, packageInfo.providers);
+        return words.contains(word);
+    }
+
+    private static boolean hasCommerceVocab(ApplicationInfo info, PackageInfo packageInfo,
+            PackageManager packageManager) {
+        final Set<String> componentWords = new HashSet<>();
+        addComponentWords(componentWords, packageInfo.activities);
+        addComponentWords(componentWords, packageInfo.services);
+        addComponentWords(componentWords, packageInfo.receivers);
+        addComponentWords(componentWords, packageInfo.providers);
+        for (String vocab : COMMERCE_VOCAB) {
+            if (componentWords.contains(vocab)) {
+                return true;
+            }
+        }
+        final Set<String> words = new HashSet<>();
+        addWords(words, info.packageName);
+        addWords(words, String.valueOf(info.loadLabel(packageManager)));
+        for (String word : words) {
+            if (word.contains("mart")) {
+                return true;
+            }
+            for (String keyword : LABEL_PACKAGE_KEYWORDS) {
+                if (word.startsWith(keyword)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // Any manifest category, or a detected non-shopping category
@@ -377,7 +592,9 @@ final class SplitTunnelingCapabilities {
                         && category != SplitTunnelingCategory.SHOPPING_V2
                         && category != SplitTunnelingCategory.SHOPPING_V3
                         && category != SplitTunnelingCategory.SHOPPING_V4
-                        && category != SplitTunnelingCategory.SHOPPING_V5) {
+                        && category != SplitTunnelingCategory.SHOPPING_V5
+                        && category != SplitTunnelingCategory.SHOPPING_V6
+                        && category != SplitTunnelingCategory.SHOPPING_V6_NOKW) {
                     return true;
                 }
             }

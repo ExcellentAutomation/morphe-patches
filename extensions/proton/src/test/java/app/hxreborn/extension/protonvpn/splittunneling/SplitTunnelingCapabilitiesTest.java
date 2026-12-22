@@ -103,7 +103,9 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.addActivityIfNotPresent(activity);
         final IntentFilter filter = new IntentFilter(action);
         filter.addCategory(Intent.CATEGORY_DEFAULT);
-        filter.addDataScheme(scheme);
+        if (scheme != null) {
+            filter.addDataScheme(scheme);
+        }
         this.packages.addIntentFilterForActivity(activity, filter);
     }
 
@@ -376,7 +378,8 @@ public final class SplitTunnelingCapabilitiesTest {
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5),
+                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get(SHOP_APP));
         assertNull(detected.get(PLAIN_APP));
     }
@@ -397,12 +400,14 @@ public final class SplitTunnelingCapabilitiesTest {
 
         // Loose food/eats keyword: v1/v2/v3 only, not tight v4/v5.
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_V1,
-                        SplitTunnelingCategory.SHOPPING_V2, SplitTunnelingCategory.SHOPPING_V3),
+                        SplitTunnelingCategory.SHOPPING_V2, SplitTunnelingCategory.SHOPPING_V3,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.foodeats"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5),
+                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.grocerystore"));
         assertNull(detected.get(PLAIN_APP));
         assertNull(detected.get("com.example.shoponly"));
@@ -426,17 +431,20 @@ public final class SplitTunnelingCapabilitiesTest {
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5),
+                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.mshop.shopping"));
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5),
+                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.bigboxmart"));
         // Component-only keyword: not tight v4/v5.
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
-                        SplitTunnelingCategory.SHOPPING_V3),
+                        SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.bullseye"));
     }
 
@@ -479,7 +487,8 @@ public final class SplitTunnelingCapabilitiesTest {
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
                         SplitTunnelingCategory.SHOPPING_V1, SplitTunnelingCategory.SHOPPING_V2,
                         SplitTunnelingCategory.SHOPPING_V3, SplitTunnelingCategory.SHOPPING_V4,
-                        SplitTunnelingCategory.SHOPPING_V5),
+                        SplitTunnelingCategory.SHOPPING_V5, SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW),
                 detected.get("com.example.shopchrome"));
         // Billing-only signal: not no-billing v2/v5.
         assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING, SplitTunnelingCategory.SHOPPING_STRICT,
@@ -491,7 +500,8 @@ public final class SplitTunnelingCapabilitiesTest {
         assertNull(detected.get("com.example.shopplay"));
         assertNull(detected.get("com.example.shopmeta"));
         assertNull(detected.get("com.example.shopproxy"));
-        assertNull(detected.get("com.example.plainchromium"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
+                detected.get("com.example.plainchromium"));
         assertNull(detected.get("com.example.plainbilling"));
         assertNull(detected.get("com.example.plainplay"));
         assertNull(detected.get("com.example.plainmeta"));
@@ -619,6 +629,62 @@ public final class SplitTunnelingCapabilitiesTest {
             info.activities[index] = activity;
         }
         this.packages.installPackage(info);
+    }
+
+    @Test
+    public void shoppingV6KeywordsVersusNoKeywords() {
+        // Retailer-like: payment component plus cart/order vocab, both v6.
+        installCheckoutSdkApp("com.example.retailer", "com.example.payments.PaymentActivity",
+                "com.example.cart.CartActivity", "com.example.order.OrderActivity");
+        // Temu-like minimal: Google Pay plus named SDK payment, no vocab.
+        // No-keywords yes, keywords no without external payment evidence.
+        installCheckoutSdkApp("com.example.minimal", "com.braintreepayments.api.PaymentActivity");
+        // Payment only, no vocab: flood list yes, keywords no.
+        installCheckoutSdkApp("com.example.payonly", "com.example.payments.PaymentActivity");
+        // Vocab only, no payment: neither.
+        installCheckoutSdkApp("com.example.cartonly", "com.example.cart.CartActivity");
+        // Game category retailer: excluded from both v6.
+        installCategorisedCheckoutApp("com.example.game.store",
+                android.content.pm.ApplicationInfo.CATEGORY_GAME,
+                "com.example.payments.PaymentActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertTrue(detected.get("com.example.retailer")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW)));
+        assertTrue(detected.get("com.example.minimal")
+                .contains(SplitTunnelingCategory.SHOPPING_V6_NOKW));
+        assertFalse(detected.get("com.example.minimal")
+                .contains(SplitTunnelingCategory.SHOPPING_V6));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
+                detected.get("com.example.payonly"));
+        assertNull(detected.get("com.example.cartonly"));
+        assertFalse(detected.get("com.example.game.store")
+                .contains(SplitTunnelingCategory.SHOPPING_V6));
+        assertFalse(detected.get("com.example.game.store")
+                .contains(SplitTunnelingCategory.SHOPPING_V6_NOKW));
+    }
+
+    @Test
+    public void detectsAssistantBySignalNotAiKeyword() {
+        installOpener("com.example.helper", "android.intent.action.ASSIST", null);
+        install("com.example.copilotapp");
+        install("com.example.aiapp");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertTrue(detected.get("com.example.helper")
+                .contains(SplitTunnelingCategory.ASSISTANT));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.ASSISTANT),
+                detected.get("com.example.copilotapp"));
+        assertNull(detected.get("com.example.aiapp"));
+        assertNull(detected.get(PLAIN_APP));
     }
 
     @Test
