@@ -1,3 +1,11 @@
+## [1.123.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.0...v1.123.1) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Cache app snapshot and icons so rules open instantly ([9fdc0ab](https://github.com/ExcellentAutomation/morphe-patches/commit/9fdc0ab7fe18dd8bc6139fa64845a4409d821c27))
+* **Proton VPN:** Load app-list icons off the UI thread, fix style ([74a4f2a](https://github.com/ExcellentAutomation/morphe-patches/commit/74a4f2a11168bbddfd29cda6c362e26f0e1e0fed))
+* **Proton VPN:** Move static cache fields above instance fields ([5133075](https://github.com/ExcellentAutomation/morphe-patches/commit/513307501bb01f966630eff2781b48f4ca311702))
+
 ## [1.123.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.122.0...v1.123.0) (2026-12-22)
 
 ### Bug Fixes
