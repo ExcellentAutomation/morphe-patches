@@ -172,6 +172,27 @@ public final class SplitTunnelingCapabilitiesTest {
         this.packages.installPackage(info);
     }
 
+    private void installFullApp(String packageName, String metaDataKey,
+            String[] permissions, String... activityNames) {
+        final PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        if (metaDataKey != null) {
+            info.applicationInfo.metaData = new android.os.Bundle();
+            info.applicationInfo.metaData.putString(metaDataKey, "test");
+        }
+        info.requestedPermissions = permissions;
+        info.activities = new android.content.pm.ActivityInfo[activityNames.length];
+        for (int index = 0; index < activityNames.length; index++) {
+            final android.content.pm.ActivityInfo activity = new android.content.pm.ActivityInfo();
+            activity.packageName = packageName;
+            activity.name = activityNames[index];
+            info.activities[index] = activity;
+        }
+        this.packages.installPackage(info);
+    }
+
     private void installStreamingApp(String packageName, boolean cast, boolean pictureInPicture) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
@@ -648,6 +669,15 @@ public final class SplitTunnelingCapabilitiesTest {
         installCheckoutSdkApp("com.example.payonly", "com.example.payments.PaymentActivity");
         // Vocab only, no payment: neither.
         installCheckoutSdkApp("com.example.cartonly", "com.example.cart.CartActivity");
+        // Named payment SDK plus commerce vocab, no payment/checkout
+        // component (1Weather-like): both v6, no-keywords is a superset.
+        installCheckoutSdkApp("com.example.weatherapp",
+                "com.klarna.android.KlarnaActivity",
+                "com.example.product.ProductActivity");
+        // Wallet component only plus vocab: both v6 as well.
+        installCheckoutSdkApp("com.example.walletweather",
+                "com.example.wallet.WalletActivity",
+                "com.example.order.OrderActivity");
         // Game category retailer: excluded from both v6.
         installCategorisedCheckoutApp("com.example.game.store",
                 android.content.pm.ApplicationInfo.CATEGORY_GAME,
@@ -671,6 +701,38 @@ public final class SplitTunnelingCapabilitiesTest {
                 .contains(SplitTunnelingCategory.SHOPPING_V6));
         assertFalse(detected.get("com.example.game.store")
                 .contains(SplitTunnelingCategory.SHOPPING_V6_NOKW));
+        assertTrue(detected.get("com.example.weatherapp")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW)));
+        assertTrue(detected.get("com.example.walletweather")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW)));
+    }
+
+    @Test
+    public void shoppingV6CapturesRetailerWithUnrelatedHealthPermission() {
+        // Amazon-like: shopping package, tapandpay and UPI payment
+        // components, Chromium payment meta-data, no Google Pay, and
+        // unrelated Health Connect read permissions. Health detection
+        // must not exclude it from either v6 variant.
+        installFullApp("com.example.mshop.android.shopping",
+                "org.chromium.default_payment_method_name",
+                new String[] {"android.permission.health.READ_STEPS",
+                        "android.permission.NFC"},
+                "com.example.payments.tapandpay.SdkActivity",
+                "com.example.UPIIntentHandler",
+                "com.example.storefront.StorefrontActivity");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertTrue(detected.get("com.example.mshop.android.shopping")
+                .containsAll(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6,
+                        SplitTunnelingCategory.SHOPPING_V6_NOKW,
+                        SplitTunnelingCategory.HEALTH)));
+        assertNull(detected.get(PLAIN_APP));
     }
 
     @Test
@@ -772,7 +834,7 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsAStreamingAppByCastAndPictureInPicture() {
+    public void detectsAVideoAppByCastAndPictureInPicture() {
         installStreamingApp("com.example.streamingapp", true, true);
         installStreamingApp("com.example.castapp", true, false);
         installStreamingApp("com.example.pipapp", false, true);
@@ -782,8 +844,8 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        // Cast+PiP only: Streaming and combined, not manifest Video.
-        assertEquals(EnumSet.of(SplitTunnelingCategory.STREAMING, SplitTunnelingCategory.VIDEO),
+        // Single Video category: Cast+PiP alone qualifies.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO),
                 detected.get("com.example.streamingapp"));
         assertNull(detected.get("com.example.castapp"));
         assertNull(detected.get("com.example.pipapp"));
@@ -791,7 +853,7 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void manifestVideoIsVideoAndCombinedNotStreaming() {
+    public void manifestVideoIsInSingleVideoCategory() {
         installCategorisedCheckoutApp("com.example.manifestvideo",
                 android.content.pm.ApplicationInfo.CATEGORY_VIDEO,
                 "com.example.PlayerActivity");
@@ -807,8 +869,6 @@ public final class SplitTunnelingCapabilitiesTest {
                         ? detected.get("com.example.manifestvideo")
                         : java.util.Collections.<SplitTunnelingCategory>emptySet(),
                 java.util.Collections.emptySet());
-        assertTrue(SplitTunnelingCategory.VIDEO_ONLY.contains(app));
         assertTrue(SplitTunnelingCategory.VIDEO.contains(app));
-        assertFalse(SplitTunnelingCategory.STREAMING.contains(app));
     }
 }

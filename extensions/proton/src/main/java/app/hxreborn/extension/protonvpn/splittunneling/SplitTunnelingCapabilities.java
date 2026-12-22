@@ -394,7 +394,6 @@ final class SplitTunnelingCapabilities {
                 }
                 if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)
                         && supportsPictureInPicture(packageInfo)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.STREAMING);
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
                 if ((info.flags & (ApplicationInfo.FLAG_SYSTEM
@@ -454,18 +453,21 @@ final class SplitTunnelingCapabilities {
         // v6 from the seven-retailer manifest comparison: distinct payment
         // signal types plus commerce vocabulary in components, or strong
         // payment evidence plus external payment action handling.
-        if (!otherCategory) {
+        // Exclusion is narrow (manifest category, system, banking gated
+        // by caller): broad other-category exclusion missed real retailers
+        // that also declare e.g. Health Connect read permissions or handle
+        // browser/email/map links, which says nothing about shopping.
+        if (!excludedFromShoppingV6(info)) {
             final int paymentScore = paymentScore(info, packageInfo);
             if ((paymentScore >= 1 && hasCommerceVocab(info, packageInfo, packageManager))
                     || (paymentScore >= 2 && externalPaymentEvidence)) {
                 mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6);
             }
-            // Same exclusions, no keyword/vocab leg: payment/checkout
-            // component or Google Pay or Chromium payment only.
-            if (hasPaymentComponent(packageInfo)
-                    || (info.metaData != null
-                            && (info.metaData.getBoolean(GOOGLE_PAY_CHECKOUT_METADATA)
-                                    || info.metaData.containsKey(CHROMIUM_PAYMENT_METADATA)))) {
+            // No keyword/vocab leg, same payment evidence as v6 keywords
+            // (any payment signal type: Google Pay, Chromium, payment
+            // component, named payment SDK, wallet component), so this
+            // list is a superset and the comparison isolates keywords.
+            if (paymentScore >= 1) {
                 mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6_NOKW);
             }
         }
@@ -565,12 +567,13 @@ final class SplitTunnelingCapabilities {
                 if (component.name != null
                         && !component.name.startsWith(PLAY_BILLING_COMPONENT_PREFIX)) {
                     final String name = component.name.toLowerCase(Locale.ROOT);
-                    if (name.contains("payment") || name.contains("checkout")) {
+                    if (name.contains("payment") || name.contains("checkout")
+                            || name.contains("tapandpay")) {
                         return true;
                     }
                     final Set<String> words = new HashSet<>();
                     addWords(words, component.name);
-                    if (words.contains("pay")) {
+                    if (words.contains("pay") || words.contains("upi")) {
                         return true;
                     }
                 }
@@ -614,6 +617,17 @@ final class SplitTunnelingCapabilities {
             }
         }
         return false;
+    }
+
+    // v6 exclusion only: a declared manifest category (game, video,
+    // social, news, etc.) or a system app. Detected probe/health/etc.
+    // categories do not exclude; large retailer apps routinely declare
+    // unrelated permissions and link handlers.
+    private static boolean excludedFromShoppingV6(ApplicationInfo info) {
+        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && info.category != ApplicationInfo.CATEGORY_UNDEFINED)
+                || (info.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
     }
 
     // Any manifest category, or a detected non-shopping category
