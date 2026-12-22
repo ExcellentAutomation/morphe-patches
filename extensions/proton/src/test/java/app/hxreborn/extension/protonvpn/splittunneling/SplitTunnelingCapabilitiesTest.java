@@ -746,9 +746,33 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.VIDEO), detected.get("com.example.streamingapp"));
+        // Cast+PiP only: Streaming and combined, not manifest Video.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.STREAMING, SplitTunnelingCategory.VIDEO),
+                detected.get("com.example.streamingapp"));
         assertNull(detected.get("com.example.castapp"));
         assertNull(detected.get("com.example.pipapp"));
         assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void manifestVideoIsVideoAndCombinedNotStreaming() {
+        installCategorisedCheckoutApp("com.example.manifestvideo",
+                android.content.pm.ApplicationInfo.CATEGORY_VIDEO,
+                "com.example.PlayerActivity");
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        // Manifest category is read through category contains(), not detected.
+        final SplitTunnelingApp app = new SplitTunnelingApp("com.example.manifestvideo",
+                "Manifest Video", android.content.pm.ApplicationInfo.CATEGORY_VIDEO,
+                detected.containsKey("com.example.manifestvideo")
+                        ? detected.get("com.example.manifestvideo")
+                        : java.util.Collections.<SplitTunnelingCategory>emptySet(),
+                java.util.Collections.emptySet());
+        assertTrue(SplitTunnelingCategory.VIDEO_ONLY.contains(app));
+        assertTrue(SplitTunnelingCategory.VIDEO.contains(app));
+        assertFalse(SplitTunnelingCategory.STREAMING.contains(app));
     }
 }

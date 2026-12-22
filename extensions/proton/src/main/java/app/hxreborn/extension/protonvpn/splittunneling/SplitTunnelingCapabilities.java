@@ -371,6 +371,7 @@ final class SplitTunnelingCapabilities {
                 }
                 if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)
                         && supportsPictureInPicture(packageInfo)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.STREAMING);
                     mark(detected, info.packageName, SplitTunnelingCategory.VIDEO);
                 }
                 if ((info.flags & (ApplicationInfo.FLAG_SYSTEM

@@ -26,7 +26,10 @@ enum SplitTunnelingCategory {
 
     GAME("game", "Games", ApplicationInfo.CATEGORY_GAME),
     AUDIO("audio", "Music and audio", ApplicationInfo.CATEGORY_AUDIO),
-    VIDEO("video", "Video", ApplicationInfo.CATEGORY_VIDEO),
+    // Combined keeps the original "video" id so saved selections carry over.
+    VIDEO("video", "Video and streaming", ApplicationInfo.CATEGORY_VIDEO),
+    VIDEO_ONLY("video_only", "Video", ApplicationInfo.CATEGORY_VIDEO),
+    STREAMING("streaming", "Streaming", ApplicationInfo.CATEGORY_UNDEFINED),
     IMAGE("image", "Photos and images", ApplicationInfo.CATEGORY_IMAGE),
     SOCIAL("social", "Social", ApplicationInfo.CATEGORY_SOCIAL),
     MESSAGING("messaging", "SMS and messaging", ApplicationInfo.CATEGORY_UNDEFINED),
