@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T04:40:38",
-  "description": "## [1.125.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.0...v1.125.1) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Guard launcher queries against null results ([3b8df3d](https://github.com/ExcellentAutomation/morphe-patches/commit/3b8df3dad9195f9b7bc0c08a39f4d62382cfe892))\n* **Proton VPN:** Remove Calls and Fitness, broaden System launchable ([45ded24](https://github.com/ExcellentAutomation/morphe-patches/commit/45ded240ac56e8011244586ed5fcfb38020e9bbb))",
-  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.125.1/patches-1.125.1.mpp",
+  "created_at": "2026-12-22T05:35:48",
+  "description": "## [1.126.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.1...v1.126.0) (2026-12-22)\n\n### Bug Fixes\n\n* **Proton VPN:** Do not trust MATCH_SYSTEM_ONLY for System detection ([a83bd8d](https://github.com/ExcellentAutomation/morphe-patches/commit/a83bd8d4f6d07bd269ad09d358d78157f84c0481))\n* **Proton VPN:** Remove duplicate readDetection overloads ([3081fcb](https://github.com/ExcellentAutomation/morphe-patches/commit/3081fcbcebd61f1797936e193d7d8827eed84a58))\n* **Proton VPN:** True launcher only, robust System detection ([e050939](https://github.com/ExcellentAutomation/morphe-patches/commit/e0509390e759bdcafa88a287cbe257336a766c57))\n* **Proton VPN:** Use != in host signer ternary for checkstyle ([0635e1d](https://github.com/ExcellentAutomation/morphe-patches/commit/0635e1d8fde0218d40250ec57cdd45837a5f3416))\n\n### New Features\n\n* **Proton VPN:** Add Morphed split tunneling category ([e24c4a2](https://github.com/ExcellentAutomation/morphe-patches/commit/e24c4a2deebe97df4117efcad6c86c276e430be0))",
+  "download_url": "https://github.com/ExcellentAutomation/morphe-patches/releases/download/v1.126.0/patches-1.126.0.mpp",
   "signature_download_url": "",
-  "version": "1.125.1"
+  "version": "1.126.0"
 }
