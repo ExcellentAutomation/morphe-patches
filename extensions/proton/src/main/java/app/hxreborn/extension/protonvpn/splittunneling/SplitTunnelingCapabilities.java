@@ -180,16 +180,6 @@ final class SplitTunnelingCapabilities {
 
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
             boolean harvestWords, String hostPackage) {
-        return readDetection(packageManager, selectableApps, harvestWords);
-    }
-
-    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
-            boolean harvestWords) {
-        return readDetection(packageManager, selectableApps, harvestWords, null);
-    }
-
-    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
-            boolean harvestWords, String hostPackage) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
         final Map<String, Set<String>> words = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
