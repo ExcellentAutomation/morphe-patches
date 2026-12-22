@@ -52,7 +52,11 @@ enum SplitTunnelingCategory {
     // "health" id so combined selections carry over; saved
     // "health_only"/"fitness" selections drop as unknown.
     HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
-    SYSTEM("system", "System", ApplicationInfo.CATEGORY_UNDEFINED);
+    SYSTEM("system", "System", ApplicationInfo.CATEGORY_UNDEFINED),
+    // Morphed: signer matches the host app (Morphe signs patched
+    // apps with one reusable key), installed by Morphe Manager, or
+    // an app.morphe.extension. component/meta-data name.
+    MORPHED("morphed", "Morphed", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
 

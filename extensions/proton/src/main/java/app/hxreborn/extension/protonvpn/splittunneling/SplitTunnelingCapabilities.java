@@ -21,7 +21,9 @@
 package app.hxreborn.extension.protonvpn.splittunneling;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,8 +41,10 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.content.pm.Signature;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -90,6 +94,10 @@ final class SplitTunnelingCapabilities {
     private static final String MFOUNDRY_PACKAGE_PREFIX = "com.mfoundry.mb.";
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
+
+    private static final String MORPHE_MANAGER_PACKAGE = "app.morphe.manager";
+
+    private static final String MORPHE_EXTENSION_PREFIX = "app.morphe.extension.";
 
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
@@ -167,11 +175,21 @@ final class SplitTunnelingCapabilities {
     // is skipped, category detection still reads live package state.
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
             boolean harvestWords) {
+        return readDetection(packageManager, selectableApps, harvestWords, null);
+    }
+
+    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
+            boolean harvestWords, String hostPackage) {
         return readDetection(packageManager, selectableApps, harvestWords);
     }
 
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
             boolean harvestWords) {
+        return readDetection(packageManager, selectableApps, harvestWords, null);
+    }
+
+    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
+            boolean harvestWords, String hostPackage) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
         final Map<String, Set<String>> words = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
@@ -188,7 +206,7 @@ final class SplitTunnelingCapabilities {
         markPaymentApps(detected, packageManager);
         markAssistantApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
-        markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords);
+        markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords, hostPackage);
         return new Detection(detected, words);
     }
 
@@ -320,7 +338,9 @@ final class SplitTunnelingCapabilities {
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
-            List<ApplicationInfo> selectableApps, boolean harvestWords) {
+            List<ApplicationInfo> selectableApps, boolean harvestWords, String hostPackage) {
+        final Set<String> hostSigners = (hostPackage == null)
+                ? new HashSet<>() : signersOf(packageManager, hostPackage);
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -346,6 +366,10 @@ final class SplitTunnelingCapabilities {
                 if (hasFinanceSdk(info, packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.BANKING);
                 }
+                if (!info.packageName.equals(hostPackage)
+                        && isMorphedApp(packageManager, info, packageInfo, hostSigners)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.MORPHED);
+                }
                 if (isAssistantApp(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.ASSISTANT);
                 }
@@ -356,6 +380,116 @@ final class SplitTunnelingCapabilities {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
         }
+    }
+
+
+    // Morphed, generic signals only: signing certificate shared
+    // with the host app (Morphe signs patched apps with one
+    // reusable keystore), installed by Morphe Manager, or an
+    // app.morphe.extension. component or meta-data name. No
+    // patch-bundle-specific namespaces.
+    private static boolean isMorphedApp(PackageManager packageManager, ApplicationInfo info,
+            PackageInfo packageInfo, Set<String> hostSigners) {
+        return morphedBy(hostSigners, signersOf(packageManager, info.packageName),
+                installerOf(packageManager, info.packageName),
+                initiatingInstallerOf(packageManager, info.packageName),
+                morpheNamesOf(info, packageInfo));
+    }
+
+    static boolean morphedBy(Set<String> hostSigners, Set<String> appSigners, String installer,
+            String initiatingInstaller, Collection<String> names) {
+        if (MORPHE_MANAGER_PACKAGE.equals(installer)
+                || MORPHE_MANAGER_PACKAGE.equals(initiatingInstaller)) {
+            return true;
+        }
+        for (String signer : appSigners) {
+            if (hostSigners.contains(signer)) {
+                return true;
+            }
+        }
+        for (String name : names) {
+            if (name != null && name.startsWith(MORPHE_EXTENSION_PREFIX)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Collection<String> morpheNamesOf(ApplicationInfo info,
+            PackageInfo packageInfo) {
+        final List<String> names = new ArrayList<>();
+        if (info.metaData != null) {
+            names.addAll(info.metaData.keySet());
+        }
+        addComponentNames(names, packageInfo.activities);
+        addComponentNames(names, packageInfo.services);
+        addComponentNames(names, packageInfo.receivers);
+        addComponentNames(names, packageInfo.providers);
+        return names;
+    }
+
+    private static void addComponentNames(List<String> names, ComponentInfo[] components) {
+        if (components != null) {
+            for (ComponentInfo component : components) {
+                names.add(component.name);
+            }
+        }
+    }
+
+    private static Set<String> signersOf(PackageManager packageManager, String packageName) {
+        final Set<String> signers = new HashSet<>();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                final PackageInfo info = packageManager.getPackageInfo(packageName,
+                        PackageManager.GET_SIGNING_CERTIFICATES);
+                if (info.signingInfo != null) {
+                    final Signature[] certificates = info.signingInfo.hasMultipleSigners()
+                            ? info.signingInfo.getApkContentsSigners()
+                            : info.signingInfo.getSigningCertificateHistory();
+                    if (certificates != null) {
+                        for (Signature certificate : certificates) {
+                            signers.add(certificate.toCharsString());
+                        }
+                    }
+                }
+            } else {
+                @SuppressWarnings("deprecation")
+                final PackageInfo info = packageManager.getPackageInfo(packageName,
+                        PackageManager.GET_SIGNATURES);
+                if (info.signatures != null) {
+                    for (Signature signature : info.signatures) {
+                        signers.add(signature.toCharsString());
+                    }
+                }
+            }
+        } catch (PackageManager.NameNotFoundException | RuntimeException ex) {
+            Log.w(VpnSettings.LOG_TAG, "An app signer could not be read", ex);
+        }
+        return signers;
+    }
+
+    private static String installerOf(PackageManager packageManager, String packageName) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return packageManager.getInstallSourceInfo(packageName).getInstallingPackageName();
+            }
+            @SuppressWarnings("deprecation")
+            final String installer = packageManager.getInstallerPackageName(packageName);
+            return installer;
+        } catch (PackageManager.NameNotFoundException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private static String initiatingInstallerOf(PackageManager packageManager, String packageName) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return packageManager.getInstallSourceInfo(packageName).getInitiatingPackageName();
+            }
+        } catch (PackageManager.NameNotFoundException | RuntimeException ex) {
+            return null;
+        }
+        return null;
     }
 
     private static boolean isAssistantApp(PackageInfo packageInfo) {

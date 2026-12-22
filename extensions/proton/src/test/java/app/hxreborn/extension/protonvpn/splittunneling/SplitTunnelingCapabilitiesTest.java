@@ -28,7 +28,10 @@ import static org.robolectric.Shadows.shadowOf;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -589,4 +592,44 @@ public final class SplitTunnelingCapabilitiesTest {
                 java.util.Collections.emptySet());
         assertTrue(SplitTunnelingCategory.VIDEO.contains(app));
     }
+
+    @Test
+    public void morphedBySignerMatchWithHost() {
+        assertTrue(SplitTunnelingCapabilities.morphedBy(
+                new HashSet<>(Arrays.asList("hostcert")),
+                new HashSet<>(Arrays.asList("hostcert")), null, null,
+                Collections.emptyList()));
+    }
+
+    @Test
+    public void morphedByMorpheManagerInstaller() {
+        assertTrue(SplitTunnelingCapabilities.morphedBy(
+                Collections.emptySet(), Collections.emptySet(),
+                "app.morphe.manager", null, Collections.emptyList()));
+        assertTrue(SplitTunnelingCapabilities.morphedBy(
+                Collections.emptySet(), Collections.emptySet(),
+                null, "app.morphe.manager", Collections.emptyList()));
+    }
+
+    @Test
+    public void morphedByMorpheExtensionNamespaceOnly() {
+        assertTrue(SplitTunnelingCapabilities.morphedBy(
+                Collections.emptySet(), Collections.emptySet(), null, null,
+                Arrays.asList("app.morphe.extension.shared.Utils")));
+        // Patch-bundle namespaces do not count.
+        assertFalse(SplitTunnelingCapabilities.morphedBy(
+                Collections.emptySet(), Collections.emptySet(), null, null,
+                Arrays.asList("app.hxreborn.extension.protonvpn.Foo",
+                        "app.revanced.extension.shared.Utils")));
+    }
+
+    @Test
+    public void notMorphedWithoutAnySignal() {
+        assertFalse(SplitTunnelingCapabilities.morphedBy(
+                new HashSet<>(Arrays.asList("hostcert")),
+                new HashSet<>(Arrays.asList("othercert")),
+                "com.android.vending", null,
+                Arrays.asList("com.example.Main")));
+    }
+
 }

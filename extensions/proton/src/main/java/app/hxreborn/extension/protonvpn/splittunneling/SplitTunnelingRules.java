@@ -70,7 +70,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 9;
+    private static final int KEYWORD_CACHE_SCHEMA = 10;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -217,7 +217,7 @@ public final class SplitTunnelingRules {
         final SplitTunnelingCapabilities.Detection detection = changed.isEmpty()
                 ? new SplitTunnelingCapabilities.Detection(
                         Collections.emptyMap(), Collections.emptyMap())
-                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true);
+                : SplitTunnelingCapabilities.readDetection(packageManager, changed, true, context.getPackageName());
         final Map<String, String> selectableKeys = new HashMap<>();
         final Map<String, CachedEntry> entries = new HashMap<>();
         final List<SplitTunnelingApp> apps = new ArrayList<>();
