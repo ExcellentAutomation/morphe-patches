@@ -52,6 +52,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -90,6 +91,10 @@ final class SplitTunnelingRuleEditor {
 
     private final EditText keywordInput;
 
+    private final LinearLayout keywordLoading;
+
+    private boolean keywordsReady;
+
     private final FlowLayout tagContainer;
 
     private final FlowLayout suggestionContainer;
@@ -122,6 +127,7 @@ final class SplitTunnelingRuleEditor {
         this.accentColor = AccentColor.getAccentColor(PatchesTheme.isDark(PatchesTheme.backgroundSecondary(activity)));
         this.textWeakColor = PatchesTheme.textWeak(activity);
         this.keywordInput = new EditText(activity);
+        this.keywordLoading = new LinearLayout(activity);
         this.tagContainer = new FlowLayout(activity);
         this.suggestionContainer = new FlowLayout(activity);
         this.matchSummary = bodyText("", this.textWeakColor);
@@ -262,6 +268,15 @@ final class SplitTunnelingRuleEditor {
             }
 
         });
+        // Main categories and icons load first; keyword harvesting and
+        // counting runs behind this indicator and enables search when
+        // ready. With a current keyword cache this clears almost at once.
+        this.keywordLoading.setOrientation(LinearLayout.HORIZONTAL);
+        this.keywordLoading.setGravity(Gravity.CENTER_VERTICAL);
+        this.keywordLoading.addView(new ProgressBar(this.activity), wrapContent());
+        this.keywordLoading.addView(bodyText("Loading words\u2026", this.textWeakColor), wrapContent());
+        section.addView(this.keywordLoading, matchWidth());
+        this.keywordInput.setEnabled(false);
         section.addView(this.keywordInput, matchWidth());
         return section;
     }
@@ -342,13 +357,12 @@ final class SplitTunnelingRuleEditor {
         SplitTunnelingAppList.show(this.activity, word, apps);
     }
 
-    private void computeWordCounts() {
-        if (this.installedApps == null) {
-            this.wordCounts = Collections.emptyList();
-            return;
+    private static List<Map.Entry<String, Integer>> computeWordCounts(List<SplitTunnelingApp> apps) {
+        if (apps == null) {
+            return Collections.emptyList();
         }
         final Map<String, Integer> counts = new HashMap<>();
-        for (SplitTunnelingApp app : this.installedApps) {
+        for (SplitTunnelingApp app : apps) {
             for (String word : app.words) {
                 final Integer count = counts.get(word);
                 counts.put(word, (count != null) ? count + 1 : 1);
@@ -359,7 +373,7 @@ final class SplitTunnelingRuleEditor {
             final int byCount = Integer.compare(right.getValue(), left.getValue());
             return (byCount != 0) ? byCount : left.getKey().compareTo(right.getKey());
         });
-        this.wordCounts = sorted;
+        return sorted;
     }
 
     private LinearLayout previewRow() {
@@ -394,27 +408,27 @@ final class SplitTunnelingRuleEditor {
             final List<SplitTunnelingApp> readApps = apps;
             final Map<SplitTunnelingCategory, List<SplitTunnelingApp>> groups = (readApps != null)
                     ? groupByCategory(readApps) : Collections.emptyMap();
+            // Icons and word counts are computed here, off the UI thread,
+            // so main category rows and icons appear in one update and
+            // keyword search enables in the same update.
+            final Map<SplitTunnelingCategory, List<Drawable>> previewIcons = previewIcons(context, groups);
+            final List<Map.Entry<String, Integer>> counts = computeWordCounts(readApps);
             this.activity.runOnUiThread(() -> {
                 if (this.dialog.isShowing()) {
                     this.installedApps = readApps;
                     this.installedAppsUnreadable = readApps == null;
-                    computeWordCounts();
+                    this.wordCounts = counts;
+                    this.keywordsReady = readApps != null;
+                    this.keywordLoading.setVisibility(View.GONE);
+                    this.keywordInput.setEnabled(this.keywordsReady);
                     refreshSuggestions();
                     for (Map.Entry<SplitTunnelingCategory, List<SplitTunnelingApp>> group : groups.entrySet()) {
                         this.categoryRows.get(group.getKey()).showApps(group.getValue());
                     }
-                    refreshPreview();
-                }
-            });
-            if (readApps == null) {
-                return;
-            }
-            final Map<SplitTunnelingCategory, List<Drawable>> previewIcons = previewIcons(context, groups);
-            this.activity.runOnUiThread(() -> {
-                if (this.dialog.isShowing()) {
                     for (Map.Entry<SplitTunnelingCategory, List<Drawable>> icons : previewIcons.entrySet()) {
                         this.categoryRows.get(icons.getKey()).showIcons(icons.getValue());
                     }
+                    refreshPreview();
                 }
             });
         }).start();

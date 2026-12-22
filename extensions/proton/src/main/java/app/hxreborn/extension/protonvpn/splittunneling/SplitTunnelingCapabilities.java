@@ -62,6 +62,14 @@ final class SplitTunnelingCapabilities {
 
     private static final String GEO_PROBE_URL = "geo:0,0?q=coffee";
 
+    private static final String TEL_PROBE_URL = "tel:+10000000000";
+
+    private static final String IN_CALL_SERVICE_ACTION = "android.telecom.InCallService";
+
+    private static final String CALL_SCREENING_SERVICE_ACTION = "android.telecom.CallScreeningService";
+
+    private static final String CONNECTION_SERVICE_ACTION = "android.telecom.ConnectionService";
+
     private static final String HOST_APDU_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE";
 
     private static final String HOST_APDU_METADATA = "android.nfc.cardemulation.host_apdu_service";
@@ -221,6 +229,13 @@ final class SplitTunnelingCapabilities {
     }
 
     static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps) {
+        return readDetection(packageManager, selectableApps, true);
+    }
+
+    // harvestWords false when cached keywords are current: word harvesting
+    // is skipped, category detection still reads live package state.
+    static Detection readDetection(PackageManager packageManager, List<ApplicationInfo> selectableApps,
+            boolean harvestWords) {
         final Map<String, Set<SplitTunnelingCategory>> detected = new HashMap<>();
         final Map<String, Set<String>> words = new HashMap<>();
         markOpeners(detected, packageManager, SplitTunnelingCategory.BROWSER, browserProbes());
@@ -236,9 +251,10 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markAssistantApps(detected, packageManager);
+        markCallApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
         markHealthAndVideoApps(detected, words, packageManager, selectableApps,
-                externalPaymentApps(packageManager));
+                externalPaymentApps(packageManager), harvestWords);
         return new Detection(detected, words);
     }
 
@@ -314,6 +330,27 @@ final class SplitTunnelingCapabilities {
         }
     }
 
+    // Calls signal only, no keywords: tel link handlers (dialer and VoIP
+    // apps registering tel:), in-call, call screening, and telecom
+    // connection services. Service bind permissions are checked in the
+    // per-app pass. Dialer role holders handle tel: links, so no
+    // RoleManager read is needed.
+    private static void markCallApps(Map<String, Set<SplitTunnelingCategory>> detected,
+            PackageManager packageManager) {
+        markOpeners(detected, packageManager, SplitTunnelingCategory.CALLS,
+                Arrays.asList(new Intent(Intent.ACTION_DIAL, Uri.parse(TEL_PROBE_URL)),
+                        new Intent(Intent.ACTION_VIEW, Uri.parse(TEL_PROBE_URL))));
+        for (String action : Arrays.asList(IN_CALL_SERVICE_ACTION, CALL_SCREENING_SERVICE_ACTION,
+                CONNECTION_SERVICE_ACTION)) {
+            for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
+                    PackageManager.MATCH_ALL)) {
+                if (resolved.serviceInfo != null) {
+                    mark(detected, resolved.serviceInfo.packageName, SplitTunnelingCategory.CALLS);
+                }
+            }
+        }
+    }
+
     // External payment evidence readable on-device: apps handling the
     // engage shopping-cart or Chromium PAY actions. An app's own <queries>
     // declarations are not readable through PackageManager, so Afterpay/
@@ -371,7 +408,7 @@ final class SplitTunnelingCapabilities {
 
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
-            List<ApplicationInfo> selectableApps, Set<String> externalPaymentApps) {
+            List<ApplicationInfo> selectableApps, Set<String> externalPaymentApps, boolean harvestWords) {
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
@@ -406,11 +443,16 @@ final class SplitTunnelingCapabilities {
                 if (isAssistantApp(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.ASSISTANT);
                 }
+                if (isCallApp(packageInfo)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.CALLS);
+                }
                 if (!isDetected(detected, info.packageName, SplitTunnelingCategory.BANKING)) {
                     markShoppingVariants(detected, info, packageInfo, packageManager,
                             externalPaymentApps.contains(info.packageName));
                 }
-                wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
+                if (harvestWords) {
+                    wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
+                }
             } catch (PackageManager.NameNotFoundException ex) {
                 Log.w(VpnSettings.LOG_TAG, "An installed app could not be checked for health or video", ex);
             }
@@ -508,6 +550,17 @@ final class SplitTunnelingCapabilities {
                         "android.permission.BIND_VOICE_INTERACTION")
                 || hasServicePermission(packageInfo.services,
                         "android.permission.BIND_SPEECH_RECOGNITION_SERVICE");
+    }
+
+    private static boolean isCallApp(PackageInfo packageInfo) {
+        return hasComponentNameContaining(packageInfo.services, "incallservice")
+                || hasComponentNameContaining(packageInfo.services, "callscreeningservice")
+                || hasServicePermission(packageInfo.services,
+                        "android.permission.BIND_INCALL_SERVICE")
+                || hasServicePermission(packageInfo.services,
+                        "android.permission.BIND_TELECOM_CONNECTION_SERVICE")
+                || hasServicePermission(packageInfo.services,
+                        "android.permission.BIND_SCREENING_SERVICE");
     }
 
     private static boolean hasComponentNameContaining(ComponentInfo[] components, String needle) {

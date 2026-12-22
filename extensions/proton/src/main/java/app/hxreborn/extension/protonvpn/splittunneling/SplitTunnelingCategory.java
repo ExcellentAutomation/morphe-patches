@@ -54,6 +54,7 @@ enum SplitTunnelingCategory {
     SHOPPING_V6("shopping_v6", "Shopping v6 keywords", ApplicationInfo.CATEGORY_UNDEFINED),
     SHOPPING_V6_NOKW("shopping_v6_nokw", "Shopping v6 no keywords", ApplicationInfo.CATEGORY_UNDEFINED),
     ASSISTANT("assistant", "Assistant", ApplicationInfo.CATEGORY_UNDEFINED),
+    CALLS("calls", "Calls", ApplicationInfo.CATEGORY_UNDEFINED),
     // Combined keeps the original "health" id so saved selections carry over.
     HEALTH("health", "Health and fitness", ApplicationInfo.CATEGORY_UNDEFINED),
     HEALTH_ONLY("health_only", "Health", ApplicationInfo.CATEGORY_UNDEFINED),

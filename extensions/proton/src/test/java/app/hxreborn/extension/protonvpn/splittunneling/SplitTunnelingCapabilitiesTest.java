@@ -285,6 +285,41 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
+    public void detectsACallsAppByItsTelHandler() {
+        installOpener("com.example.dialer", Intent.ACTION_DIAL, "tel");
+        installOpener("com.example.voip", Intent.ACTION_VIEW, "tel");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.CALLS), detected.get("com.example.dialer"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.CALLS), detected.get("com.example.voip"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void detectsACallsAppByItsTelecomService() throws PackageManager.NameNotFoundException {
+        install("com.example.screening");
+        final ServiceInfo service = new ServiceInfo();
+        service.packageName = "com.example.screening";
+        service.name = "com.example.screening.CallScreeningService";
+        service.permission = "android.permission.BIND_SCREENING_SERVICE";
+        service.applicationInfo = this.packageManager.getApplicationInfo("com.example.screening", 0);
+        this.packages.addOrUpdateService(service);
+        this.packages.addIntentFilterForService(
+                new ComponentName("com.example.screening", service.name),
+                new IntentFilter("android.telecom.CallScreeningService"));
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager.getInstalledApplications(0));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.CALLS), detected.get("com.example.screening"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
     public void detectsAMapsAppByItsGeoHandler() {
         installOpener(MAPS_APP, Intent.ACTION_VIEW, "geo");
 
@@ -309,14 +344,20 @@ public final class SplitTunnelingCapabilitiesTest {
             throws PackageManager.NameNotFoundException {
         installCardService(WALLET_APP, null);
 
-        assertNull(SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
+        // Not NFC payments; the wallet word in its component name still
+        // matches Shopping v6 no keywords.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
+                SplitTunnelingCapabilities.read(this.packageManager,
+                        this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
     }
 
     @Test
     public void ignoresACardServiceWithoutADescription() throws PackageManager.NameNotFoundException {
         installCardService(WALLET_APP, BIND_NFC_SERVICE);
 
-        assertNull(SplitTunnelingCapabilities.read(this.packageManager, this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.SHOPPING_V6_NOKW),
+                SplitTunnelingCapabilities.read(this.packageManager,
+                        this.packageManager.getInstalledApplications(0)).get(WALLET_APP));
     }
 
     @Test
