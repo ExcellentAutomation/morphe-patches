@@ -329,8 +329,8 @@ final class SplitTunnelingCapabilities {
     private static void markHealthAndVideoApps(Map<String, Set<SplitTunnelingCategory>> detected,
             Map<String, Set<String>> wordsByPackage, PackageManager packageManager,
             List<ApplicationInfo> selectableApps, boolean harvestWords, String hostPackage) {
-        final Set<String> hostSigners = (hostPackage == null)
-                ? new HashSet<>() : signersOf(packageManager, hostPackage);
+        final Set<String> hostSigners = (hostPackage != null)
+                ? signersOf(packageManager, hostPackage) : new HashSet<>();
         for (ApplicationInfo info : selectableApps) {
             try {
                 final PackageInfo packageInfo = packageManager.getPackageInfo(info.packageName,
