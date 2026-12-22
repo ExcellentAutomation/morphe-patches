@@ -41,7 +41,6 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
-import android.os.Build;
 import android.util.Log;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -71,12 +70,6 @@ final class SplitTunnelingCapabilities {
 
     private static final String RECOGNITION_SERVICE_ACTION = "android.speech.RecognitionService";
 
-    private static final String IN_CALL_SERVICE_ACTION = "android.telecom.InCallService";
-
-    private static final String CALL_SCREENING_SERVICE_ACTION = "android.telecom.CallScreeningService";
-
-    private static final String CONNECTION_SERVICE_ACTION = "android.telecom.ConnectionService";
-
     private static final String HOST_APDU_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE";
 
     private static final String HOST_APDU_METADATA = "android.nfc.cardemulation.host_apdu_service";
@@ -97,19 +90,6 @@ final class SplitTunnelingCapabilities {
     private static final String MFOUNDRY_PACKAGE_PREFIX = "com.mfoundry.mb.";
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
-
-    private static final String[] FITNESS_HEALTH_PERMISSIONS = {
-        "android.permission.health.READ_EXERCISE", "android.permission.health.WRITE_EXERCISE",
-        "android.permission.health.READ_STEPS", "android.permission.health.WRITE_STEPS",
-        "android.permission.health.READ_DISTANCE", "android.permission.health.WRITE_DISTANCE",
-        "android.permission.health.READ_TOTAL_CALORIES_BURNED",
-        "android.permission.health.WRITE_TOTAL_CALORIES_BURNED",
-        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
-        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED"
-    };
-
-    // ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, API 34.
-    private static final int FOREGROUND_SERVICE_TYPE_HEALTH = 0x100;
 
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
@@ -191,7 +171,6 @@ final class SplitTunnelingCapabilities {
                 Arrays.asList(new Intent(Intent.ACTION_VIEW, Uri.parse(GEO_PROBE_URL))));
         markPaymentApps(detected, packageManager);
         markAssistantApps(detected, packageManager);
-        markCallApps(detected, packageManager);
         markBankingApps(detected, packageManager, selectableApps);
         markHealthAndVideoApps(detected, words, packageManager, selectableApps, harvestWords);
         return new Detection(detected, words);
@@ -269,23 +248,6 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    // Calls signal only, no keywords and no tel: handler leg: tel:
-    // handlers flooded the list with apps that merely open dial links.
-    // Only telecom services count: in-call, call screening, and
-    // connection (VoIP) services. Bind permissions checked per-app.
-    private static void markCallApps(Map<String, Set<SplitTunnelingCategory>> detected,
-            PackageManager packageManager) {
-        for (String action : Arrays.asList(IN_CALL_SERVICE_ACTION, CALL_SCREENING_SERVICE_ACTION,
-                CONNECTION_SERVICE_ACTION)) {
-            for (ResolveInfo resolved : packageManager.queryIntentServices(new Intent(action),
-                    PackageManager.MATCH_ALL)) {
-                if (resolved.serviceInfo != null) {
-                    mark(detected, resolved.serviceInfo.packageName, SplitTunnelingCategory.CALLS);
-                }
-            }
-        }
-    }
-
     private static boolean registersPayment(PackageManager packageManager, ServiceInfo service) {
         final XmlResourceParser parser = service.loadXmlMetaData(packageManager, HOST_APDU_METADATA);
         if (parser == null) {
@@ -331,15 +293,10 @@ final class SplitTunnelingCapabilities {
                 if (packageInfo.requestedPermissions != null) {
                     for (String permission : packageInfo.requestedPermissions) {
                         if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
-                            mark(detected, info.packageName, SplitTunnelingCategory.HEALTH_ONLY);
                             mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
                             break;
                         }
                     }
-                }
-                if (isFitnessApp(info, packageInfo)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.FITNESS);
-                    mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
                 }
                 if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)
                         && supportsPictureInPicture(packageInfo)) {
@@ -355,9 +312,6 @@ final class SplitTunnelingCapabilities {
                 if (isAssistantApp(packageInfo)) {
                     mark(detected, info.packageName, SplitTunnelingCategory.ASSISTANT);
                 }
-                if (isCallApp(packageInfo)) {
-                    mark(detected, info.packageName, SplitTunnelingCategory.CALLS);
-                }
                 if (harvestWords) {
                     wordsByPackage.put(info.packageName, wordsOf(info, packageInfo));
                 }
@@ -367,41 +321,6 @@ final class SplitTunnelingCapabilities {
         }
     }
 
-    // Fitness tightened Dec 21, 2026 after false positives (Amazon,
-    // Bixby, ChatGPT, Maps, insurance and AI apps): ACTIVITY_RECOGNITION
-    // and BODY_SENSORS alone are too loose, and generic Fit/Health
-    // Connect SDK components are bundled by non-fitness apps. Require
-    // a Health Connect exercise/steps/distance/calories permission,
-    // or a health foreground service together with a fitness
-    // permission (activity recognition, body sensors, or the above).
-    private static boolean isFitnessApp(ApplicationInfo info, PackageInfo packageInfo) {
-        boolean fitnessPermission = false;
-        if (packageInfo.requestedPermissions != null) {
-            for (String permission : packageInfo.requestedPermissions) {
-                for (String healthPermission : FITNESS_HEALTH_PERMISSIONS) {
-                    if (healthPermission.equals(permission)) {
-                        return true;
-                    }
-                }
-                if ("android.permission.ACTIVITY_RECOGNITION".equals(permission)
-                        || "android.permission.BODY_SENSORS".equals(permission)) {
-                    fitnessPermission = true;
-                }
-            }
-        }
-        if (!fitnessPermission) {
-            return false;
-        }
-        if (Build.VERSION.SDK_INT >= 29 && packageInfo.services != null) {
-            for (ServiceInfo service : packageInfo.services) {
-                if ((service.getForegroundServiceType() & FOREGROUND_SERVICE_TYPE_HEALTH) != 0) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     private static boolean isAssistantApp(PackageInfo packageInfo) {
         return hasComponentNameContaining(packageInfo.services, "voiceinteractionservice")
                 || hasComponentNameContaining(packageInfo.services, "recognitionservice")
@@ -409,20 +328,6 @@ final class SplitTunnelingCapabilities {
                         "android.permission.BIND_VOICE_INTERACTION")
                 || hasServicePermission(packageInfo.services,
                         "android.permission.BIND_SPEECH_RECOGNITION_SERVICE");
-    }
-
-    // Exact telecom bind permissions only. Loose component-name
-    // matching (any service name containing incallservice or
-    // callscreeningservice) is deliberately not used: generic
-    // in-app calling components flooded Calls with non-call apps.
-    // Exact service interface actions are probed in markCallApps.
-    private static boolean isCallApp(PackageInfo packageInfo) {
-        return hasServicePermission(packageInfo.services,
-                        "android.permission.BIND_INCALL_SERVICE")
-                || hasServicePermission(packageInfo.services,
-                        "android.permission.BIND_TELECOM_CONNECTION_SERVICE")
-                || hasServicePermission(packageInfo.services,
-                        "android.permission.BIND_SCREENING_SERVICE");
     }
 
     private static boolean hasComponentNameContaining(ComponentInfo[] components, String needle) {

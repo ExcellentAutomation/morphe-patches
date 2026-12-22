@@ -40,9 +40,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
@@ -68,7 +70,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 7;
+    private static final int KEYWORD_CACHE_SCHEMA = 8;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -195,11 +197,13 @@ public final class SplitTunnelingRules {
         if (cachedEntries == null) {
             cachedEntries = readAppCache(context);
         }
+        final Set<String> launcherPackages = launcherPackages(packageManager);
+        final Set<String> mainPackages = mainPackages(packageManager);
         final List<ApplicationInfo> selectable = new ArrayList<>();
         final List<ApplicationInfo> changed = new ArrayList<>();
         for (ApplicationInfo info : packageManager
             .getInstalledApplications(PackageManager.GET_META_DATA)) {
-            if (isSelectable(context, packageManager, info)) {
+            if (isSelectable(context, packageManager, info, launcherPackages, mainPackages)) {
                 selectable.add(info);
                 final CachedEntry entry = cachedEntries.get(info.packageName);
                 if (entry == null || !entry.key.equals(keys.get(info.packageName))) {
@@ -372,18 +376,47 @@ public final class SplitTunnelingRules {
     }
 
     // Launchable apps only, so non-launchable system services stay
-    // out. User apps need INTERNET. Launchable system apps are
-    // included even without INTERNET, for example Clock, so the
-    // System category is complete.
-    private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info) {
-        if (info.packageName.equals(context.getPackageName())
-                || packageManager.getLaunchIntentForPackage(info.packageName) == null) {
+    // out. User apps need INTERNET and a launcher entry. System apps
+    // are included even without INTERNET, for example Clock.
+    // getLaunchIntentForPackage alone missed Samsung system apps
+    // whose launcher activity is an alias or MAIN without LAUNCHER
+    // category, so launchable is also read from MAIN/LAUNCHER and
+    // MAIN intent queries with MATCH_ALL (disabled aliases count).
+    private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info,
+            Set<String> launcherPackages, Set<String> mainPackages) {
+        if (info.packageName.equals(context.getPackageName())) {
             return false;
         }
         final boolean system = (info.flags & (ApplicationInfo.FLAG_SYSTEM
                 | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+        final boolean launchable = launcherPackages.contains(info.packageName)
+                || packageManager.getLaunchIntentForPackage(info.packageName) != null
+                || (system && mainPackages.contains(info.packageName));
+        if (!launchable) {
+            return false;
+        }
         return system || packageManager.checkPermission(Manifest.permission.INTERNET,
                 info.packageName) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static Set<String> launcherPackages(PackageManager packageManager) {
+        final Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        return packagesOf(packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL));
+    }
+
+    private static Set<String> mainPackages(PackageManager packageManager) {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        return packagesOf(packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL));
+    }
+
+    private static Set<String> packagesOf(List<ResolveInfo> resolved) {
+        final Set<String> packages = new HashSet<>();
+        for (ResolveInfo info : resolved) {
+            if (info.activityInfo != null) {
+                packages.add(info.activityInfo.packageName);
+            }
+        }
+        return packages;
     }
 
     private static int applicationCategory(ApplicationInfo info) {

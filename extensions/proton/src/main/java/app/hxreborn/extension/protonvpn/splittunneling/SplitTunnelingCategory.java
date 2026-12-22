@@ -44,11 +44,14 @@ enum SplitTunnelingCategory {
     BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
     // Shopping categories removed Dec 21, 2026, archived in fork notes.
     ASSISTANT("assistant", "Assistant", ApplicationInfo.CATEGORY_UNDEFINED),
-    CALLS("calls", "Calls", ApplicationInfo.CATEGORY_UNDEFINED),
-    // Combined keeps the original "health" id so saved selections carry over.
-    HEALTH("health", "Health and fitness", ApplicationInfo.CATEGORY_UNDEFINED),
-    HEALTH_ONLY("health_only", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
-    FITNESS("fitness", "Fitness", ApplicationInfo.CATEGORY_UNDEFINED),
+    // Calls removed Dec 21, 2026: telecom ConnectionService is
+    // declared by many non-call apps (Jetpack Telecom call
+    // notifications), so no clean refinement exists. Saved "calls"
+    // selections drop as unknown.
+    // Health only, Health Connect permissions. Keeps the original
+    // "health" id so combined selections carry over; saved
+    // "health_only"/"fitness" selections drop as unknown.
+    HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
     SYSTEM("system", "System", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;

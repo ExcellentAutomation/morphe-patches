@@ -265,7 +265,7 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void ignoresTelOnlyHandlersForCalls() {
+    public void ignoresTelOnlyHandlers() {
         installOpener("com.example.dialer", Intent.ACTION_DIAL, "tel");
         installOpener("com.example.voip", Intent.ACTION_VIEW, "tel");
         install(PLAIN_APP);
@@ -279,7 +279,7 @@ public final class SplitTunnelingCapabilitiesTest {
     }
 
     @Test
-    public void detectsACallsAppByItsTelecomService() throws PackageManager.NameNotFoundException {
+    public void ignoresTelecomServiceAppsNoCallsCategory() throws PackageManager.NameNotFoundException {
         install("com.example.screening");
         final ServiceInfo service = new ServiceInfo();
         service.packageName = "com.example.screening";
@@ -295,12 +295,12 @@ public final class SplitTunnelingCapabilitiesTest {
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
             .read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.CALLS), detected.get("com.example.screening"));
+        assertNull(detected.get("com.example.screening"));
         assertNull(detected.get(PLAIN_APP));
     }
 
     @Test
-    public void ignoresLooseInCallComponentNamesForCalls() throws PackageManager.NameNotFoundException {
+    public void ignoresLooseInCallComponentNames() throws PackageManager.NameNotFoundException {
         install("com.example.genericcalling");
         final ServiceInfo service = new ServiceInfo();
         service.packageName = "com.example.genericcalling";
@@ -487,17 +487,14 @@ public final class SplitTunnelingCapabilitiesTest {
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
             .read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
-        // READ_STEPS is both Health Connect and a fitness permission:
-        // Health, Fitness, and combined all contain it.
-        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH_ONLY,
-                        SplitTunnelingCategory.FITNESS, SplitTunnelingCategory.HEALTH),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH),
                 detected.get("com.example.healthapp"));
         assertNull(detected.get(PLAIN_APP));
     }
 
     @Test
-    public void healthFitnessAndCombinedSplit() {
-        // Health Connect only, non-fitness permission: Health + combined.
+    public void healthOnlyByHealthConnectPermission() {
+        // Health Connect permission: Health.
         installWithPermissions("com.example.healthonly",
                 "android.permission.health.READ_HEART_RATE");
         // Activity recognition or body sensors alone: too loose, no
@@ -511,8 +508,7 @@ public final class SplitTunnelingCapabilitiesTest {
             .read(this.packageManager, this.packageManager
                 .getInstalledApplications(PackageManager.GET_META_DATA));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH_ONLY,
-                        SplitTunnelingCategory.HEALTH),
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH),
                 detected.get("com.example.healthonly"));
         assertNull(detected.get("com.example.fitnessonly"));
         assertNull(detected.get("com.example.bodyfitness"));
