@@ -58,7 +58,7 @@ enum SplitTunnelingCategory {
     HEALTH("health", "Health and fitness", ApplicationInfo.CATEGORY_UNDEFINED),
     HEALTH_ONLY("health_only", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
     FITNESS("fitness", "Fitness", ApplicationInfo.CATEGORY_UNDEFINED),
-    SYSTEM("system", "System apps", ApplicationInfo.CATEGORY_UNDEFINED);
+    SYSTEM("system", "System", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
 
