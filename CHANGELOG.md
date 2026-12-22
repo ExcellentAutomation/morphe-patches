@@ -1,3 +1,17 @@
+## [1.125.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.124.0...v1.125.0) (2026-12-22)
+
+### Bug Fixes
+
+* **Proton VPN:** Add CachedEntry to split tunneling payload classes ([6c0b7ec](https://github.com/ExcellentAutomation/morphe-patches/commit/6c0b7ec0984eccbeba159796418c4421803f9009))
+* **Proton VPN:** Exact telecom signals only for Calls ([3afe748](https://github.com/ExcellentAutomation/morphe-patches/commit/3afe748247fddfb7cdfd080b4f95fc63dff2faa8))
+* **Proton VPN:** Move CachedEntry inner type last for checkstyle ([27dff36](https://github.com/ExcellentAutomation/morphe-patches/commit/27dff36307068dd5bb3fd60589c941c4fddbae62))
+* **Proton VPN:** Tighten Fitness detection ([d00d529](https://github.com/ExcellentAutomation/morphe-patches/commit/d00d52995e18bbf1d0eea221ea381dc638b62b4c))
+
+### New Features
+
+* **Proton VPN:** Include launchable system apps without INTERNET ([60f1140](https://github.com/ExcellentAutomation/morphe-patches/commit/60f1140216bc653e262ade02a8e44f7fd64902b2))
+* **Proton VPN:** Incremental per-app split tunneling cache ([2891b11](https://github.com/ExcellentAutomation/morphe-patches/commit/2891b1158f09dde0f38380c7a5d5549472e0e16e))
+
 ## [1.124.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.123.1...v1.124.0) (2026-12-22)
 
 ### Bug Fixes
