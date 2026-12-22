@@ -88,12 +88,18 @@ public final class SplitTunnelingRulesTest {
     }
 
     private void install(String packageName, String label, int category, boolean launchable, boolean internet) {
+        install(packageName, label, category, launchable, internet, 0);
+    }
+
+    private void install(String packageName, String label, int category, boolean launchable, boolean internet,
+            int flags) {
         final PackageInfo info = new PackageInfo();
         info.packageName = packageName;
         info.applicationInfo = new ApplicationInfo();
         info.applicationInfo.packageName = packageName;
         info.applicationInfo.nonLocalizedLabel = label;
         info.applicationInfo.category = category;
+        info.applicationInfo.flags = flags;
         if (internet) {
             info.requestedPermissions = new String[] { Manifest.permission.INTERNET };
             info.requestedPermissionsFlags = new int[] { PackageInfo.REQUESTED_PERMISSION_GRANTED };
@@ -308,6 +314,22 @@ public final class SplitTunnelingRulesTest {
         install("com.example.offline", ApplicationInfo.CATEGORY_UNDEFINED, true, false);
 
         assertEquals(Collections.emptyList(), SplitTunnelingRules.withMatchingApps(Collections.emptyList()));
+    }
+
+    @Test
+    public void includesLaunchableSystemAppsWithoutInternet() {
+        install("com.example.clock", "Clock", ApplicationInfo.CATEGORY_UNDEFINED, true, false,
+                ApplicationInfo.FLAG_SYSTEM);
+        install("com.example.offlineuser", "Offline User", ApplicationInfo.CATEGORY_UNDEFINED, true, false, 0);
+        install("com.example.systemservice", "System Service", ApplicationInfo.CATEGORY_UNDEFINED, false, false,
+                ApplicationInfo.FLAG_SYSTEM);
+
+        final Map<String, SplitTunnelingApp> apps = byPackage(
+                SplitTunnelingRules.installedApps(this.context));
+        assertTrue(apps.containsKey("com.example.clock"));
+        assertTrue(apps.get("com.example.clock").detected.contains(SplitTunnelingCategory.SYSTEM));
+        assertFalse(apps.containsKey("com.example.offlineuser"));
+        assertFalse(apps.containsKey("com.example.systemservice"));
     }
 
     @Test

@@ -68,7 +68,7 @@ public final class SplitTunnelingRules {
     // app) was the slow part, and the old keyword-only cache still
     // ran it on every open. Bump the schema whenever detection or
     // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 6;
+    private static final int KEYWORD_CACHE_SCHEMA = 7;
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
@@ -212,7 +212,7 @@ public final class SplitTunnelingRules {
         final List<ApplicationInfo> changed = new ArrayList<>();
         for (ApplicationInfo info : packageManager
             .getInstalledApplications(PackageManager.GET_META_DATA)) {
-            if (isSelectable(context, packageManager, info.packageName)) {
+            if (isSelectable(context, packageManager, info)) {
                 selectable.add(info);
                 final CachedEntry entry = cachedEntries.get(info.packageName);
                 if (entry == null || !entry.key.equals(keys.get(info.packageName))) {
@@ -384,10 +384,19 @@ public final class SplitTunnelingRules {
         }
     }
 
-    private static boolean isSelectable(Context context, PackageManager packageManager, String packageName) {
-        return !packageName.equals(context.getPackageName())
-                && packageManager.getLaunchIntentForPackage(packageName) != null && packageManager
-                    .checkPermission(Manifest.permission.INTERNET, packageName) == PackageManager.PERMISSION_GRANTED;
+    // Launchable apps only, so non-launchable system services stay
+    // out. User apps need INTERNET. Launchable system apps are
+    // included even without INTERNET, for example Clock, so the
+    // System category is complete.
+    private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info) {
+        if (info.packageName.equals(context.getPackageName())
+                || packageManager.getLaunchIntentForPackage(info.packageName) == null) {
+            return false;
+        }
+        final boolean system = (info.flags & (ApplicationInfo.FLAG_SYSTEM
+                | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+        return system || packageManager.checkPermission(Manifest.permission.INTERNET,
+                info.packageName) == PackageManager.PERMISSION_GRANTED;
     }
 
     private static int applicationCategory(ApplicationInfo info) {
