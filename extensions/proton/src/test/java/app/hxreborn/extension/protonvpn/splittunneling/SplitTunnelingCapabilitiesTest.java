@@ -695,7 +695,38 @@ public final class SplitTunnelingCapabilitiesTest {
         final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
             .read(this.packageManager, this.packageManager.getInstalledApplications(0));
 
-        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH), detected.get("com.example.healthapp"));
+        // READ_STEPS is both Health Connect and a fitness permission:
+        // Health, Fitness, and combined all contain it.
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH_ONLY,
+                        SplitTunnelingCategory.FITNESS, SplitTunnelingCategory.HEALTH),
+                detected.get("com.example.healthapp"));
+        assertNull(detected.get(PLAIN_APP));
+    }
+
+    @Test
+    public void healthFitnessAndCombinedSplit() {
+        // Health Connect only, non-fitness permission: Health + combined.
+        installWithPermissions("com.example.healthonly",
+                "android.permission.health.READ_HEART_RATE");
+        // Fitness only, no Health Connect: Fitness + combined.
+        installWithPermissions("com.example.fitnessonly",
+                "android.permission.ACTIVITY_RECOGNITION");
+        installWithPermissions("com.example.bodyfitness", "android.permission.BODY_SENSORS");
+        install(PLAIN_APP);
+
+        final Map<String, Set<SplitTunnelingCategory>> detected = SplitTunnelingCapabilities
+            .read(this.packageManager, this.packageManager
+                .getInstalledApplications(PackageManager.GET_META_DATA));
+
+        assertEquals(EnumSet.of(SplitTunnelingCategory.HEALTH_ONLY,
+                        SplitTunnelingCategory.HEALTH),
+                detected.get("com.example.healthonly"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.FITNESS,
+                        SplitTunnelingCategory.HEALTH),
+                detected.get("com.example.fitnessonly"));
+        assertEquals(EnumSet.of(SplitTunnelingCategory.FITNESS,
+                        SplitTunnelingCategory.HEALTH),
+                detected.get("com.example.bodyfitness"));
         assertNull(detected.get(PLAIN_APP));
     }
 

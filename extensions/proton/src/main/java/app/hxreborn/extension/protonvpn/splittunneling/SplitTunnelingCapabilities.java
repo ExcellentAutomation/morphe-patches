@@ -145,6 +145,24 @@ final class SplitTunnelingCapabilities {
 
     private static final String HEALTH_CONNECT_PERMISSION_PREFIX = "android.permission.health.";
 
+    private static final String[] FITNESS_HEALTH_PERMISSIONS = {
+        "android.permission.health.READ_EXERCISE", "android.permission.health.WRITE_EXERCISE",
+        "android.permission.health.READ_STEPS", "android.permission.health.WRITE_STEPS",
+        "android.permission.health.READ_DISTANCE", "android.permission.health.WRITE_DISTANCE",
+        "android.permission.health.READ_TOTAL_CALORIES_BURNED",
+        "android.permission.health.WRITE_TOTAL_CALORIES_BURNED",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+        "android.permission.ACTIVITY_RECOGNITION", "android.permission.BODY_SENSORS"
+    };
+
+    private static final String[] FITNESS_SDK_PREFIXES = {
+        "com.google.android.gms.fitness.", "androidx.health.connect."
+    };
+
+    // ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, API 34.
+    private static final int FOREGROUND_SERVICE_TYPE_HEALTH = 0x100;
+
     private static final String CAST_OPTIONS_PROVIDER_METADATA =
             "com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME";
 
@@ -364,10 +382,15 @@ final class SplitTunnelingCapabilities {
                 if (packageInfo.requestedPermissions != null) {
                     for (String permission : packageInfo.requestedPermissions) {
                         if (permission.startsWith(HEALTH_CONNECT_PERMISSION_PREFIX)) {
+                            mark(detected, info.packageName, SplitTunnelingCategory.HEALTH_ONLY);
                             mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
                             break;
                         }
                     }
+                }
+                if (isFitnessApp(info, packageInfo)) {
+                    mark(detected, info.packageName, SplitTunnelingCategory.FITNESS);
+                    mark(detected, info.packageName, SplitTunnelingCategory.HEALTH);
                 }
                 if (info.metaData != null && info.metaData.containsKey(CAST_OPTIONS_PROVIDER_METADATA)
                         && supportsPictureInPicture(packageInfo)) {
@@ -446,6 +469,32 @@ final class SplitTunnelingCapabilities {
                 mark(detected, info.packageName, SplitTunnelingCategory.SHOPPING_V6_NOKW);
             }
         }
+    }
+
+    // Fitness structural signals only, no keywords: Health Connect
+    // exercise/steps/distance/calories permissions, activity recognition,
+    // body sensors, health foreground service type, Fit/Health Connect SDKs.
+    private static boolean isFitnessApp(ApplicationInfo info, PackageInfo packageInfo) {
+        if (packageInfo.requestedPermissions != null) {
+            for (String permission : packageInfo.requestedPermissions) {
+                for (String fitnessPermission : FITNESS_HEALTH_PERMISSIONS) {
+                    if (fitnessPermission.equals(permission)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (matchesAnyPrefix(info, packageInfo, FITNESS_SDK_PREFIXES)) {
+            return true;
+        }
+        if (Build.VERSION.SDK_INT >= 29 && packageInfo.services != null) {
+            for (ServiceInfo service : packageInfo.services) {
+                if ((service.foregroundServiceType & FOREGROUND_SERVICE_TYPE_HEALTH) != 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isAssistantApp(PackageInfo packageInfo) {
