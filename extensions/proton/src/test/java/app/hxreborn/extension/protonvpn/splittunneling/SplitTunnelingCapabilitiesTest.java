@@ -681,8 +681,8 @@ public final class SplitTunnelingCapabilitiesTest {
 
         assertTrue(detected.get("com.example.helper")
                 .contains(SplitTunnelingCategory.ASSISTANT));
-        assertEquals(EnumSet.of(SplitTunnelingCategory.ASSISTANT),
-                detected.get("com.example.copilotapp"));
+        // No keywords for Assistant: copilot/assistant names alone do not count.
+        assertNull(detected.get("com.example.copilotapp"));
         assertNull(detected.get("com.example.aiapp"));
         assertNull(detected.get(PLAIN_APP));
     }

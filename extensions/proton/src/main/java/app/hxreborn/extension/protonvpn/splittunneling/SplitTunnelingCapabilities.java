@@ -278,9 +278,10 @@ final class SplitTunnelingCapabilities {
     }
 
     // Assistant signal only, not generic AI: assist/voice-command handlers,
-    // voice interaction and speech recognition services. Label/package
-    // assistant/copilot words and service component names are checked in
-    // the per-app pass. No ML Kit, TensorFlow, or AI keyword alone.
+    // voice interaction and speech recognition services. Service component
+    // names and bind permissions are checked in the per-app pass.
+    // No keywords at all: no assistant/copilot/AI label or package word,
+    // no ML Kit or TensorFlow alone.
     private static void markAssistantApps(Map<String, Set<SplitTunnelingCategory>> detected,
             PackageManager packageManager) {
         markOpeners(detected, packageManager, SplitTunnelingCategory.ASSISTANT,
@@ -448,14 +449,6 @@ final class SplitTunnelingCapabilities {
 
     private static boolean isAssistantApp(ApplicationInfo info, PackageInfo packageInfo,
             PackageManager packageManager) {
-        final Set<String> words = new HashSet<>();
-        addWords(words, info.packageName);
-        addWords(words, String.valueOf(info.loadLabel(packageManager)));
-        for (String word : words) {
-            if (word.startsWith("assistant") || word.startsWith("copilot")) {
-                return true;
-            }
-        }
         return hasComponentNameContaining(packageInfo.services, "voiceinteractionservice")
                 || hasComponentNameContaining(packageInfo.services, "recognitionservice")
                 || hasServicePermission(packageInfo.services,
