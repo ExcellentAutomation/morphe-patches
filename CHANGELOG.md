@@ -1,3 +1,9 @@
+## [1.127.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.3...v1.127.0) (2026-12-23)
+
+### New Features
+
+* **Proton VPN - Pause VPN:** Request Live Update promotion for the pause countdown ([e2af743](https://github.com/ExcellentAutomation/morphe-patches/commit/e2af743a1094a0bbb78a1dad884d9f3a145621bf))
+
 ## [1.126.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.2...v1.126.3) (2026-12-23)
 
 ### Bug Fixes
