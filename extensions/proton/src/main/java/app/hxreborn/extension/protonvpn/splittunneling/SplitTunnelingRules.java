@@ -23,9 +23,12 @@ package app.hxreborn.extension.protonvpn.splittunneling;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -47,6 +50,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.text.TextUtils;
+import android.util.AtomicFile;
 import android.util.Log;
 import app.morphe.extension.shared.Utils;
 
@@ -57,25 +61,14 @@ public final class SplitTunnelingRules {
 
     static final String REFRESH_THREAD_NAME = "hxSplitTunnelingRules";
 
+    static final int KEYWORD_CACHE_SCHEMA = 12;
+
     private static final AtomicBoolean REFRESHING = new AtomicBoolean();
 
-    private static final AtomicBoolean WARMING = new AtomicBoolean();
-
-    // The whole installed-app snapshot (selectable apps, labels,
-    // detected categories, harvested keywords) is cached in app-private
-    // storage and refreshed only when any installed package is added,
-    // removed, or updated, or the cache schema changes. A cache hit
-    // skips category detection and word harvesting entirely: that
-    // detection pass (intent probes plus a full component read per
-    // app) was the slow part, and the old keyword-only cache still
-    // ran it on every open. Bump the schema whenever detection or
-    // word extraction changes.
-    private static final int KEYWORD_CACHE_SCHEMA = 10;
+    private static final AtomicBoolean WARMED = new AtomicBoolean();
 
     private static final String KEYWORD_CACHE_FILE = "split_tunneling_keywords_cache.txt";
 
-    // Last snapshot in this process, so a repeat open with no app
-    // changes does not even re-read the cache file.
     private static String cachedFingerprint;
 
     private static List<SplitTunnelingApp> cachedApps;
@@ -90,7 +83,6 @@ public final class SplitTunnelingRules {
         if (!SplitTunnelingRuleSettings.isActive()) {
             return selected;
         }
-        warmCacheInBackground();
 
         final Context context = Utils.getContext();
         if (context == null) {
@@ -99,10 +91,6 @@ public final class SplitTunnelingRules {
         return withMatchingApps(context, selected);
     }
 
-    // Warm snapshot and icons in background at earliest existing hooks
-    // (VPN config read, split tunneling screen summaries, settings row).
-    // No safe app-start fingerprint in existing patch, so this is the
-    // earliest reachable point without touching native apps list.
     public static void warmCacheInBackground() {
         final Context context = Utils.getContext();
         if (context != null) {
@@ -111,7 +99,7 @@ public final class SplitTunnelingRules {
     }
 
     static void warmCacheInBackground(Context context) {
-        if (!WARMING.compareAndSet(false, true)) {
+        if (!WARMED.compareAndSet(false, true)) {
             return;
         }
         new Thread(() -> {
@@ -122,8 +110,7 @@ public final class SplitTunnelingRules {
                 }
             } catch (RuntimeException ex) {
                 Log.w(VpnSettings.LOG_TAG, "Split tunneling cache warm failed", ex);
-            } finally {
-                WARMING.set(false);
+                WARMED.set(false);
             }
         }, REFRESH_THREAD_NAME).start();
     }
@@ -146,10 +133,7 @@ public final class SplitTunnelingRules {
     private static List<SplitTunnelingApp> findAndSaveMatches(Context context) {
         final Set<SplitTunnelingCategory> categories = SplitTunnelingRuleSettings.categories();
         final List<String> keywords = SplitTunnelingRuleSettings.keywords();
-        final List<SplitTunnelingApp> matches = new SplitTunnelingRuleMatcher(categories, keywords)
-            .select(installedApps(context));
-        SplitTunnelingRuleSettings.saveMatchesIfCurrent(categories, keywords, matches);
-        return matches;
+        return SplitTunnelingRuleSettings.saveMatchesIfCurrent(categories, keywords, installedApps(context));
     }
 
     private static void refreshMatchesInBackground(Context context) {
@@ -200,8 +184,7 @@ public final class SplitTunnelingRules {
         final Set<String> launcherPackages = launcherPackages(packageManager);
         final List<ApplicationInfo> selectable = new ArrayList<>();
         final List<ApplicationInfo> changed = new ArrayList<>();
-        for (ApplicationInfo info : packageManager
-            .getInstalledApplications(PackageManager.GET_META_DATA)) {
+        for (ApplicationInfo info : packageManager.getInstalledApplications(PackageManager.GET_META_DATA)) {
             if (isSelectable(context, packageManager, info, launcherPackages)) {
                 selectable.add(info);
                 final CachedEntry entry = cachedEntries.get(info.packageName);
@@ -210,24 +193,23 @@ public final class SplitTunnelingRules {
                 }
             }
         }
-        // Only added or updated apps are redetected and reharvested.
-        // Unchanged entries are reused as-is, removed apps drop out
-        // because they are no longer selectable, and icons sync the
-        // same way per app.
         final SplitTunnelingCapabilities.Detection detection = changed.isEmpty()
-                ? new SplitTunnelingCapabilities.Detection(
-                        Collections.emptyMap(), Collections.emptyMap())
+                ? new SplitTunnelingCapabilities.Detection(Collections.emptyMap(), Collections.emptyMap(),
+                        Collections.emptySet())
                 : SplitTunnelingCapabilities.readDetection(packageManager, changed, true, context.getPackageName());
         final Map<String, String> selectableKeys = new HashMap<>();
         final Map<String, CachedEntry> entries = new HashMap<>();
         final List<SplitTunnelingApp> apps = new ArrayList<>();
         for (ApplicationInfo info : selectable) {
             final String key = keys.get(info.packageName);
-            selectableKeys.put(info.packageName, key);
+            if (key != null) {
+                selectableKeys.put(info.packageName, key);
+            }
             final CachedEntry entry = cachedEntries.get(info.packageName);
             final SplitTunnelingApp app;
             if (entry != null && entry.key.equals(key)) {
                 app = entry.app;
+                entries.put(info.packageName, entry);
             } else {
                 final String label = packageManager.getApplicationLabel(info).toString();
                 final Set<String> words = new HashSet<>();
@@ -237,16 +219,19 @@ public final class SplitTunnelingRules {
                 }
                 SplitTunnelingCapabilities.addWords(words, label);
                 app = new SplitTunnelingApp(info.packageName, label, applicationCategory(info),
-                        detectedCategories(detection.categories, info.packageName), words);
+                        detectedCategories(detection.categories, info.packageName), words,
+                        !detection.unreadable.contains(info.packageName));
+                if (app.fullyRead && key != null) {
+                    entries.put(info.packageName, new CachedEntry(key, app));
+                }
             }
-            entries.put(info.packageName, new CachedEntry(key, app));
             apps.add(app);
         }
         SplitTunnelingIconCache.useEntries(context, selectableKeys);
         Collections.sort(apps, (left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.label, right.label));
         writeAppCache(context, entries);
         cachedEntries = entries;
-        cachedFingerprint = fingerprint;
+        cachedFingerprint = SplitTunnelingApp.allFullyRead(apps) ? fingerprint : null;
         cachedApps = apps;
         return apps;
     }
@@ -257,26 +242,19 @@ public final class SplitTunnelingRules {
         return (categories != null) ? categories : EnumSet.noneOf(SplitTunnelingCategory.class);
     }
 
-    // Package, version, last update time, and enabled state for every
-    // installed package, sorted by package name so the order the
-    // package manager returns them in cannot change the fingerprint.
-    // One bulk read instead of a getPackageInfo call per app. Any
-    // install, removal, update, enable, or disable changes it.
     static String appFingerprint(PackageManager packageManager) {
         return fingerprintOf(entryKeys(packageManager));
     }
 
-    // Per-app entry key: package, version, last update time, enabled
-    // state, and locale. Only an app whose key changed is rebuilt.
     static Map<String, String> entryKeys(PackageManager packageManager) {
         final String locale = Locale.getDefault().toLanguageTag();
         final Map<String, String> keys = new HashMap<>();
         for (PackageInfo info : packageManager.getInstalledPackages(0)) {
-            final long versionCode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                    ? info.getLongVersionCode() : info.versionCode;
+            final long versionCode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) ? info.getLongVersionCode()
+                    : info.versionCode;
             final boolean enabled = info.applicationInfo == null || info.applicationInfo.enabled;
-            keys.put(info.packageName, info.packageName + ':' + versionCode + ':'
-                    + info.lastUpdateTime + ':' + (enabled ? 1 : 0) + ':' + locale);
+            keys.put(info.packageName, info.packageName + ':' + versionCode + ':' + info.lastUpdateTime + ':'
+                    + (enabled ? 1 : 0) + ':' + locale);
         }
         return keys;
     }
@@ -291,17 +269,11 @@ public final class SplitTunnelingRules {
         return fingerprint.toString();
     }
 
-    // Cache line per selectable app:
-    // entryKey \t package \t manifestCategory \t detectedIds \t label \t words
-    // A schema mismatch returns no entries, forcing a full rebuild
-    // when detection or word extraction rules change.
-    private static Map<String, CachedEntry> readAppCache(Context context) {
+    static Map<String, CachedEntry> readAppCache(Context context) {
         final Map<String, CachedEntry> entries = new HashMap<>();
-        final File file = new File(context.getFilesDir(), KEYWORD_CACHE_FILE);
-        if (!file.isFile()) {
-            return entries;
-        }
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        final AtomicFile file = appCacheFile(context);
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.openRead(), StandardCharsets.UTF_8))) {
             if (!String.valueOf(KEYWORD_CACHE_SCHEMA).equals(reader.readLine())) {
                 return entries;
             }
@@ -325,10 +297,12 @@ public final class SplitTunnelingRules {
                 if (!fields[5].isEmpty()) {
                     Collections.addAll(words, fields[5].split(","));
                 }
-                final SplitTunnelingApp app = new SplitTunnelingApp(fields[1], fields[4],
-                        Integer.parseInt(fields[2]), detected, words);
+                final SplitTunnelingApp app = new SplitTunnelingApp(fields[1], fields[4], Integer.parseInt(fields[2]),
+                        detected, words);
                 entries.put(fields[1], new CachedEntry(fields[0], app));
             }
+            return entries;
+        } catch (FileNotFoundException ex) {
             return entries;
         } catch (IOException | NumberFormatException ex) {
             Log.w(VpnSettings.LOG_TAG, "App cache could not be read, detecting again", ex);
@@ -345,9 +319,16 @@ public final class SplitTunnelingRules {
         return null;
     }
 
+    private static AtomicFile appCacheFile(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), KEYWORD_CACHE_FILE));
+    }
+
     private static void writeAppCache(Context context, Map<String, CachedEntry> entries) {
-        final File file = new File(context.getFilesDir(), KEYWORD_CACHE_FILE);
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
+        final AtomicFile file = appCacheFile(context);
+        FileOutputStream output = null;
+        try {
+            output = file.startWrite();
+            final BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
             writer.write(String.valueOf(KEYWORD_CACHE_SCHEMA));
             writer.newLine();
             for (CachedEntry entry : entries.values()) {
@@ -369,18 +350,14 @@ public final class SplitTunnelingRules {
                 writer.write(TextUtils.join(",", app.words));
                 writer.newLine();
             }
+            writer.flush();
+            file.finishWrite(output);
         } catch (IOException ex) {
+            file.failWrite(output);
             Log.w(VpnSettings.LOG_TAG, "App cache could not be saved", ex);
         }
     }
 
-    // Launchable apps only, so non-launchable system services stay
-    // out. User apps need INTERNET and a launcher entry. System apps
-    // are included even without INTERNET, for example Clock.
-    // Launchable means a true launcher entry only: MAIN/LAUNCHER
-    // query (MATCH_ALL, so disabled aliases count) or a launch
-    // intent. A MAIN-only query was tried in v1.125.1 and flooded
-    // the list with no-launch components, so it is gone.
     private static boolean isSelectable(Context context, PackageManager packageManager, ApplicationInfo info,
             Set<String> launcherPackages) {
         if (info.packageName.equals(context.getPackageName())) {
@@ -391,9 +368,8 @@ public final class SplitTunnelingRules {
         if (!launchable) {
             return false;
         }
-        return SplitTunnelingCapabilities.isSystemApp(info)
-                || packageManager.checkPermission(Manifest.permission.INTERNET,
-                        info.packageName) == PackageManager.PERMISSION_GRANTED;
+        return SplitTunnelingCapabilities.isSystemApp(info) || packageManager
+            .checkPermission(Manifest.permission.INTERNET, info.packageName) == PackageManager.PERMISSION_GRANTED;
     }
 
     private static Set<String> launcherPackages(PackageManager packageManager) {
@@ -416,8 +392,7 @@ public final class SplitTunnelingRules {
             return packages;
         }
         for (ResolveInfo info : resolved) {
-            if (info != null && info.activityInfo != null
-                    && info.activityInfo.packageName != null) {
+            if (info != null && info.activityInfo != null && info.activityInfo.packageName != null) {
                 packages.add(info.activityInfo.packageName);
             }
         }
@@ -428,7 +403,7 @@ public final class SplitTunnelingRules {
         return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ? info.category : ApplicationInfo.CATEGORY_UNDEFINED;
     }
 
-    private static final class CachedEntry {
+    static final class CachedEntry {
 
         private final String key;
 

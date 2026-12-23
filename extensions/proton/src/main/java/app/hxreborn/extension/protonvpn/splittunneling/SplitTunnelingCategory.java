@@ -26,10 +26,6 @@ enum SplitTunnelingCategory {
 
     GAME("game", "Games", ApplicationInfo.CATEGORY_GAME),
     AUDIO("audio", "Music and audio", ApplicationInfo.CATEGORY_AUDIO),
-    // Single Video category as before the split trial: manifest video
-    // category OR Cast plus picture-in-picture. Original "video" id kept
-    // so saved selections carry over; trial "video_only"/"streaming"
-    // selections are dropped as unknown ids.
     VIDEO("video", "Video", ApplicationInfo.CATEGORY_VIDEO),
     IMAGE("image", "Photos and images", ApplicationInfo.CATEGORY_IMAGE),
     SOCIAL("social", "Social", ApplicationInfo.CATEGORY_SOCIAL),
@@ -42,20 +38,9 @@ enum SplitTunnelingCategory {
     BROWSER("browser", "Browsers", ApplicationInfo.CATEGORY_UNDEFINED),
     PAYMENTS("payments", "NFC payments", ApplicationInfo.CATEGORY_UNDEFINED),
     BANKING("banking", "Banking and finance", ApplicationInfo.CATEGORY_UNDEFINED),
-    // Shopping categories removed Dec 21, 2026, archived in fork notes.
     ASSISTANT("assistant", "Assistant", ApplicationInfo.CATEGORY_UNDEFINED),
-    // Calls removed Dec 21, 2026: telecom ConnectionService is
-    // declared by many non-call apps (Jetpack Telecom call
-    // notifications), so no clean refinement exists. Saved "calls"
-    // selections drop as unknown.
-    // Health only, Health Connect permissions. Keeps the original
-    // "health" id so combined selections carry over; saved
-    // "health_only"/"fitness" selections drop as unknown.
     HEALTH("health", "Health", ApplicationInfo.CATEGORY_UNDEFINED),
     SYSTEM("system", "System", ApplicationInfo.CATEGORY_UNDEFINED),
-    // Morphed: signer matches the host app (Morphe signs patched
-    // apps with one reusable key), installed by Morphe Manager, or
-    // an app.morphe.extension. component/meta-data name.
     MORPHED("morphed", "Morphed", ApplicationInfo.CATEGORY_UNDEFINED);
 
     final String id;
@@ -80,7 +65,7 @@ enum SplitTunnelingCategory {
 
     private boolean inAnotherCategory(SplitTunnelingApp app) {
         for (SplitTunnelingCategory category : values()) {
-            if (category != this && category.contains(app)) {
+            if (category != this && category != SYSTEM && category != MORPHED && category.contains(app)) {
                 return true;
             }
         }
