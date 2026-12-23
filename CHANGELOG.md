@@ -1,3 +1,9 @@
+## [1.126.3](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.2...v1.126.3) (2026-12-23)
+
+### Bug Fixes
+
+* **Proton VPN - Split tunneling rules:** skip unread uncategorized apps ([8d5b816](https://github.com/ExcellentAutomation/morphe-patches/commit/8d5b81678d36aa2482c087ccd5ffe824efba5b75))
+
 ## [1.126.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.1...v1.126.2) (2026-12-23)
 
 ### Bug Fixes
