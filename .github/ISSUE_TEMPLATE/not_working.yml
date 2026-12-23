@@ -744,12 +744,12 @@ body:
       description: Newest first.
       options:
         # generated:versions
+        - "1.126.2"
         - "1.126.1"
         - "1.126.0"
         - "1.125.1"
         - "1.125.0"
         - "1.124.0"
-        - "1.123.1"
         - "Older than these"
         # /generated
     validations:

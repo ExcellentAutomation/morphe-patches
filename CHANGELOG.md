@@ -1,3 +1,9 @@
+## [1.126.2](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.1...v1.126.2) (2026-12-23)
+
+### Bug Fixes
+
+* **Proton VPN - Split tunneling rules:** Apply hx PR [#1653](https://github.com/ExcellentAutomation/morphe-patches/issues/1653) follow-up fixes for testing ([2f2a7b5](https://github.com/ExcellentAutomation/morphe-patches/commit/2f2a7b520d0d55fb37bc1c130b5e595511cb978e))
+
 ## [1.126.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.0...v1.126.1) (2026-12-23)
 
 ### Bug Fixes
