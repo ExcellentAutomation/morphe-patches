@@ -23,7 +23,6 @@ package app.hxreborn.extension.protonvpn.pause;
 import android.Manifest;
 import android.annotation.TargetApi;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -31,8 +30,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Icon;
 import android.os.Build;
-import android.os.Bundle;
-import android.text.format.DateUtils;
 import android.util.Log;
 
 import app.hxreborn.extension.protonvpn.settings.VpnSettings;
@@ -42,9 +39,6 @@ final class PauseNotification {
     private static final String CONNECTION_STATUS_CHANNEL = "com.protonvpn.android";
 
     private static final int NOTIFICATION_ID = 0x5041;
-
-    // Notification.EXTRA_REQUEST_PROMOTED_ONGOING, added in API 36.1, after compileSdk 36.
-    private static final String EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing";
 
     private final Context context;
 
@@ -58,7 +52,7 @@ final class PauseNotification {
         }
         final PauseStrings strings = new PauseStrings(this.context);
         final int icon = smallIcon();
-        final Notification.Builder builder = new Notification.Builder(this.context, CONNECTION_STATUS_CHANNEL)
+        final Notification notification = new Notification.Builder(this.context, CONNECTION_STATUS_CHANNEL)
             .setSmallIcon(icon)
             .setContentTitle(strings.notificationTitle())
             .setContentText(strings.notificationText())
@@ -72,27 +66,9 @@ final class PauseNotification {
             .setContentIntent(openApp())
             .addAction(new Notification.Action.Builder(Icon.createWithResource(this.context, icon),
                     strings.resume(), resume)
-                .build());
-        requestPromotion(builder, resumeAt);
-        notificationManager().notify(NOTIFICATION_ID, builder.build());
-    }
-
-    // Android 16 Live Updates: ask the system to promote this ongoing countdown to a
-    // status bar chip / Samsung Now Bar card. Fail-soft, ordinary notification otherwise.
-    @TargetApi(Build.VERSION_CODES.BAKLAVA)
-    private void requestPromotion(Notification.Builder builder, long resumeAt) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
-            return;
-        }
-        try {
-            final Bundle extras = new Bundle();
-            extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true);
-            builder.addExtras(extras);
-            builder.setShortCriticalText(
-                    DateUtils.formatElapsedTime(PauseCountdown.secondsLeft(resumeAt - System.currentTimeMillis())));
-        } catch (RuntimeException | LinkageError error) {
-            Log.w(VpnSettings.LOG_TAG, "Pause notification promotion unavailable", error);
-        }
+                .build())
+            .build();
+        notificationManager().notify(NOTIFICATION_ID, notification);
     }
 
     void cancel() {
@@ -105,16 +81,9 @@ final class PauseNotification {
             .checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return false;
         }
-        final NotificationChannel channel =
-                notificationManager().getNotificationChannel(CONNECTION_STATUS_CHANNEL);
-        if (channel == null) {
+        if (notificationManager().getNotificationChannel(CONNECTION_STATUS_CHANNEL) == null) {
             Log.w(VpnSettings.LOG_TAG, "No connection status channel for the pause notification");
             return false;
-        }
-        if (channel.getImportance() == NotificationManager.IMPORTANCE_MIN) {
-            // Promotion needs a channel above IMPORTANCE_MIN. It is Proton's channel and
-            // the user's setting, so only log it and post the ordinary notification.
-            Log.w(VpnSettings.LOG_TAG, "Connection status channel is IMPORTANCE_MIN, no Live Update promotion");
         }
         return true;
     }

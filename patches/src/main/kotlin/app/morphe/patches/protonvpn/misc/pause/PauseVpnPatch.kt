@@ -51,7 +51,6 @@ private const val PAUSE_BUTTON_MODIFIER = "$PAUSE_VPN->pauseButtonModifier(Ljava
 private const val PAUSED_NOTIFICATION_ICON = "ic_vpn_status_disconnected"
 private const val USE_EXACT_ALARM_PERMISSION = "android.permission.USE_EXACT_ALARM"
 private const val SCHEDULE_EXACT_ALARM_PERMISSION = "android.permission.SCHEDULE_EXACT_ALARM"
-private const val POST_PROMOTED_NOTIFICATIONS_PERMISSION = "android.permission.POST_PROMOTED_NOTIFICATIONS"
 private const val LAST_SCHEDULE_EXACT_ALARM_SDK = "32"
 private const val STRING = "Ljava/lang/String;"
 private const val SPACER_HEIGHT_DP = 8
@@ -198,10 +197,9 @@ private fun connectInBackgroundCall(connect: String, delegate: String?) = if (de
     """
 }
 
-private fun addPausePermissions() {
+private fun addExactAlarmPermissions() {
     document("AndroidManifest.xml").use { document ->
         document.documentElement.apply {
-            adoptChild("uses-permission") { setAttribute("android:name", POST_PROMOTED_NOTIFICATIONS_PERMISSION) }
             adoptChild("uses-permission") { setAttribute("android:name", USE_EXACT_ALARM_PERMISSION) }
             adoptChild("uses-permission") {
                 setAttribute("android:name", SCHEDULE_EXACT_ALARM_PERMISSION)
@@ -358,7 +356,7 @@ val pauseVpnPatch: Patch = patch(
     execute {
         addAppResources("protonvpn")
         markPatchApplied(VPN_SETTINGS_CLASS, "pauseVpn", pauseVpnPatch)
-        addPausePermissions()
+        addExactAlarmPermissions()
         addPauseButton()
         addSnapshotStates()
         addManagerHooks()
