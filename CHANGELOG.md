@@ -1,3 +1,9 @@
+## [1.127.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.127.0...v1.127.1) (2026-12-23)
+
+### Bug Fixes
+
+* **Proton VPN - Pause VPN:** Restore ordinary pause notification ([303a849](https://github.com/ExcellentAutomation/morphe-patches/commit/303a84969b47b946fd379c2b96985cb638a62248))
+
 ## [1.127.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.3...v1.127.0) (2026-12-23)
 
 ### New Features
