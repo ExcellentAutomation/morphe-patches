@@ -1,3 +1,9 @@
+## [1.126.1](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.126.0...v1.126.1) (2026-12-23)
+
+### Bug Fixes
+
+* **Proton VPN:** Support 5.22.38.0 and hook every split tunneling app list read ([3f3b07b](https://github.com/ExcellentAutomation/morphe-patches/commit/3f3b07b9d68c2e87d7ca3e150c55676c6f1764ff))
+
 ## [1.126.0](https://github.com/ExcellentAutomation/morphe-patches/compare/v1.125.1...v1.126.0) (2026-12-22)
 
 ### Bug Fixes

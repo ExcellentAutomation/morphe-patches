@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` for **v1.126.0** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**829 patches** across **250 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
+> Generated from `patches-list.json` for **v1.126.1** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**829 patches** across **250 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
 
 ---
 
@@ -3425,7 +3425,7 @@ Always verify the downloaded APK's SHA-256 against a trusted checksum before pat
 
 **Supported versions:**
 
-| 5.21.57.0 | 5.22.3.0 |
+| 5.22.3.0 | 5.22.38.0 |
 | :---: | :---: |
 
 | Patch | Details |
@@ -3455,7 +3455,7 @@ Always verify the downloaded APK's SHA-256 against a trusted checksum before pat
 
 **Supported versions:**
 
-| 5.21.57.0 | 5.22.3.0 |
+| 5.22.3.0 | 5.22.38.0 |
 | :---: | :---: |
 
 | Patch | Details |
